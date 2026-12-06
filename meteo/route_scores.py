@@ -161,6 +161,23 @@ def is_night(df: pd.DataFrame) -> np.ndarray:
     return column(df, "is_day", 1.0) < 0.5
 
 
+def night_spans(df: pd.DataFrame) -> list[tuple[float, float]]:
+    """The stretches of the track (from km, to km) passed at night. A change between two points is put halfway
+    between them; the first and last stretches run to the ends of the track."""
+    km = np.asarray(df["dist_km"], dtype=float)
+    night = is_night(df)
+    if len(km) == 0 or not night.any():
+        return []
+    cuts = np.concatenate([[km[0]], (km[:-1] + km[1:]) / 2, [km[-1]]])
+    spans: list[tuple[float, float]] = []
+    for i in np.flatnonzero(night):
+        if spans and spans[-1][1] == cuts[i]:
+            spans[-1] = (spans[-1][0], float(cuts[i + 1]))
+        else:
+            spans.append((float(cuts[i]), float(cuts[i + 1])))
+    return spans
+
+
 # --- Danger ---------------------------------------------------------------------------------
 def hazards(df: pd.DataFrame, p: Profile) -> pd.DataFrame:
     """Danger of each hazard at each point, from 0 to 100."""

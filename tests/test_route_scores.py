@@ -177,3 +177,12 @@ def test_headwind_share_is_over_distance_like_the_reading():
 def test_no_negative_zero_in_temperatures():
     a = assess(reading(temperature_2m=2.0, apparent_temperature=-0.4), "Walking", "UTC")
     assert all("-0 °C" not in x.title for x in a.advice)
+
+
+def test_night_spans_split_the_track_where_the_sun_sets():
+    from meteo.route_scores import night_spans
+    assert night_spans(reading(is_day=np.ones(10))) == []
+    ends_in_dark = reading(is_day=np.array([1] * 6 + [0] * 4))   # sunset between points 5 and 6 (km 25 and 30)
+    assert night_spans(ends_in_dark) == [(27.5, 45.0)]
+    two_nights = reading(is_day=np.array([0, 0, 1, 1, 1, 1, 1, 0, 0, 0]))   # a multi-day plan: night at both ends
+    assert night_spans(two_nights) == [(0.0, 7.5), (32.5, 45.0)]
