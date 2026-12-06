@@ -9,5 +9,6 @@ data/
 
 # Results (reports/) are versioned so they can be read without re-running the pipeline
 
-# Local settings of the preview tool
-.claude/
+# Local Claude Code files (preview tool, personal settings); the shared settings.json is versioned
+.claude/*
+!.claude/settings.json
