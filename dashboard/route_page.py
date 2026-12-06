@@ -50,6 +50,7 @@ from meteo.route_scores import (
     assess,
     is_past,
     level,
+    night_spans,
 )
 from meteo.route_timing import moving_hours as timing_hours
 from meteo.route_weather import (
@@ -1214,12 +1215,16 @@ def _profile(track: Track, pts: pd.DataFrame, ens=None) -> None:
         fig.update_layout(legend2=dict(x=1, xanchor="right", y=top, yanchor="top", bgcolor="rgba(0,0,0,0)",
                                        font=dict(size=11)), legend=dict(visible=False))
     fig.update_xaxes(title_text=t("route.distance_axis"), row=r, col=1)
+    night = night_spans(pts)
+    for x0, x1 in night:
+        fig.add_vrect(x0=x0, x1=x1, fillcolor="rgba(128,128,138,0.22)", line_width=0, layer="below")
     fig.update_annotations(selector=dict(text=moderate), x=None)
     for title in rows:
         fig.update_annotations(selector=dict(text=title), font=dict(size=13, color=INK2), x=0, xanchor="left")
     fig.update_layout(bargap=0.3, hovermode="closest", showlegend=show_pollen)
     chart(fig, 220 * len(rows), t("route.profile"),
-          t("route.profile_sub") + (t("route.profile_sub_ens") if ens is not None else ""), source=t("source.route_csv", models=t("route.models")))
+          t("route.profile_sub") + (t("route.profile_sub_ens") if ens is not None else "")
+          + (t("route.night_note") if night else ""), source=t("source.route_csv", models=t("route.models")))
 
 
 def _table(pts: pd.DataFrame, ens=None) -> None:
