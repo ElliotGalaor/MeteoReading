@@ -70,9 +70,11 @@ from ui import (
     rejected_values,
     results,
     rolling,
+    save_stripes_button,
     signed,
     signed_color,
     source_note,
+    stripes_png,
     styled,
     t,
     table,
@@ -147,6 +149,10 @@ def page_overview():
     anomaly_csv = pd.DataFrame({t("chart.csv_year"): years, t("overview.csv_anomaly"): anom.round(3)})
     chart(fig, 170, t("overview.stripes_title"), t("overview.stripes_sub", first=REF[0], last=REF[1]),
           margin=dict(l=0, r=0, b=28), data=anomaly_csv)
+    save_stripes_button(
+        stripes_png(years, anom, t("overview.stripes_image_label", name=t("overview.stripes_label"),
+                                   first=int(years.min()), last=int(years.max())),
+                    t("overview.stripes_image_caption")), t("overview.stripes_label"))
 
     left, right = st.columns([3, 2], gap="large")
     with left:

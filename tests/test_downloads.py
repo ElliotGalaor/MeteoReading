@@ -96,3 +96,22 @@ def test_file_names_come_from_the_title():
     assert slug("Hot days (TX ≥ 30 °C)") == "hot_days_tx_30_c"
     assert slug("Jours très chauds à Nîmes") == "jours_tres_chauds_a_nimes"
     assert slug(None) == "chart"
+
+
+def test_stripes_image_is_a_clean_light_png():
+    """The shared stripes picture (#95): a PNG with the strips only, the same whatever the page's theme."""
+    import io
+
+    from PIL import Image
+
+    from ui import stripes_png
+
+    years = list(range(1950, 2025))
+    png = stripes_png(years, [(y - 1990) / 40 for y in years], "France, 1950-2024", "Source: test")
+    assert png[:8] == b"\x89PNG\r\n\x1a\n"
+    img = Image.open(io.BytesIO(png)).convert("RGB")
+    w, h = img.size
+    assert w > h
+    cold, warm = img.getpixel((5, h // 2)), img.getpixel((w - 5, h // 2))
+    assert cold[2] > cold[0] and warm[0] > warm[2]       # blue at the start, red at the end
+    assert warm != cold
