@@ -478,6 +478,37 @@ def downloads(fig: go.Figure, title: str | None, subtitle: str | None = None, da
         row.html(SAVE_IMAGE.format(label=t("chart.save_image")))
 
 
+def stripes_png(years, anomalies, label: str, caption: str) -> bytes:
+    """A clean picture of warming stripes to share: strips only (no axes), the name and period small in a corner and
+    a source line, in light colours whatever the page's theme."""
+    import io
+
+    import matplotlib
+    matplotlib.use("Agg")
+    from matplotlib.colors import LinearSegmentedColormap
+    from matplotlib.figure import Figure
+
+    values = np.asarray(list(anomalies), dtype=float)
+    limit = float(np.nanmax(np.abs(values))) or 1.0
+    fig = Figure(figsize=(8, 3), dpi=200)
+    ax = fig.add_axes((0, 0, 1, 1))
+    ax.imshow(values[None, :], aspect="auto", cmap=LinearSegmentedColormap.from_list("div", DIVERGING_STOPS),
+              vmin=-limit, vmax=limit, interpolation="nearest")
+    ax.set_axis_off()
+    box = dict(facecolor="white", alpha=0.85, edgecolor="none", pad=3)
+    ax.text(0.015, 0.06, label, transform=ax.transAxes, fontsize=11, color=INK, va="bottom", bbox=box)
+    ax.text(0.985, 0.06, caption, transform=ax.transAxes, fontsize=6.5, color=INK2, va="bottom", ha="right", bbox=box)
+    buffer = io.BytesIO()
+    fig.savefig(buffer, format="png")
+    return buffer.getvalue()
+
+
+def save_stripes_button(png: bytes, name: str) -> None:
+    """"Save stripes as image" under stripes, on desktop and phone (the chart toolbar is no help there)."""
+    st.download_button(t("chart.save_stripes"), png, f"{slug(name)}.png", "image/png", icon=":material/image:",
+                       type="tertiary", on_click="ignore", key=f"stripes_{hashlib.md5(png).hexdigest()[:16]}")
+
+
 def styled(df: pd.DataFrame, formats: dict):
     """A table whose numbers and dates read in the page's language (12,5 °C, 17 nov. 2026) and still sort as numbers
     and dates. `formats` maps a column to a function of its value (see `number` and `date_text`)."""
