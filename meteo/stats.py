@@ -74,6 +74,19 @@ def anomalies(df: pd.DataFrame, cols: list[str], ref: tuple[int, int],
     return out.drop(columns=normals.columns)
 
 
+def city_stripes(yearly: pd.DataFrame, ref: tuple[int, int], slopes: pd.Series,
+                 col: str = "tmean") -> pd.DataFrame:
+    """Annual anomaly of every city (one row per city, one column per year), warmest trend first.
+
+    `slopes` is the warming trend per city (index = city); ties keep the alphabetical order.
+    """
+    anom = anomalies(yearly, [col], ref)
+    grid = anom.pivot(index="city", columns="year", values=f"{col}_anom")
+    order = slopes.reindex(grid.index).rename_axis("city").reset_index(name="slope").sort_values(
+        ["slope", "city"], ascending=[False, True])["city"]
+    return grid.loc[order]
+
+
 def composite(df: pd.DataFrame, col: str, time: str = "year", min_share: float = 0.8) -> pd.Series:
     """Mean of an anomaly across cities, for each time step.
 
