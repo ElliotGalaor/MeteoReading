@@ -23,7 +23,7 @@ from date_page import page_date
 from future_page import page_future
 from gestures import chart_gestures
 from idle import pause_when_idle
-from meteo.climatology import day_of_year, record_envelope
+from meteo.climatology import day_of_year, record_envelope, typical_year
 from meteo.stats import SEASONS, trend
 from pivot_page import page_pivot
 from projection_page import page_projection
@@ -334,6 +334,30 @@ def page_city():
     fig.update_layout(hovermode="x unified", yaxis_title=m_unit)
     name = t("city.var_rr") if mcol == "rr" else ind_label(mcol)
     chart(fig, 400, t("city.cycle_title", name=name), t("city.cycle_sub", old=period(OLD), ref=period(REF)))
+
+    who_ = sel[0] if len(sel) == 1 else st.selectbox(t("common.city"), sel, key="climate_city",
+                                                     help=t("city.climate_city_help"))
+    ty = typical_year(table("city_monthly"), who_, REF)
+    if ty[["tn", "tx", "rr"]].notna().any().all():
+        fig = make_subplots(specs=[[{"secondary_y": True}]])
+        fig.add_bar(x=months, y=ty["rr"], name=t("city.var_rr"), marker_color=SERIES[0], opacity=0.35,
+                    meta={"csv": t("city.var_rr")}, hovertemplate=t("city.climate_rain_hover"), secondary_y=True)
+        fig.add_scatter(x=months, y=ty["tx"], mode="lines", line=dict(color=SERIES[1], width=0), showlegend=False,
+                        name=ind_label("tx"), meta={"csv": ind_label("tx")}, hovertemplate=t("city.climate_hover"))
+        fig.add_scatter(x=months, y=ty["tn"], mode="lines", line=dict(color=SERIES[1], width=0), fill="tonexty",
+                        fillcolor="rgba(235,104,52,0.25)", showlegend=False, name=ind_label("tn"),
+                        meta={"csv": ind_label("tn")}, hovertemplate=t("city.climate_hover"))
+        fig.add_scatter(x=months, y=ty["tmean"], mode="lines+markers", line=dict(color=SERIES[1], width=2.8),
+                        marker=dict(size=8), name=ind_label("tmean"), meta={"csv": ind_label("tmean")},
+                        hovertemplate=t("city.climate_hover"))
+        fig.update_layout(hovermode="x unified")
+        fig.update_yaxes(title_text="°C", secondary_y=False)
+        fig.update_yaxes(title_text="mm", rangemode="tozero", showgrid=False, secondary_y=True)
+        chart(fig, 400, t("city.climate_title", city=who_), t("city.climate_sub", ref=period(REF)))
+        if ty[["tn", "tx", "tmean", "rr"]].isna().any().any():
+            st.caption(t("city.climate_gaps"))
+    else:
+        st.info(t("city.climate_none", city=who_))
 
     seasons_panel(sel)
 
