@@ -24,7 +24,7 @@ from future_page import page_future
 from gestures import chart_gestures
 from idle import pause_when_idle
 from meteo.climatology import day_of_year, record_envelope, typical_year
-from meteo.stats import SEASONS, trend
+from meteo.stats import SEASONS, city_stripes, trend
 from pivot_page import page_pivot
 from projection_page import page_projection
 from recent_panel import last_measurement, lately_panel
@@ -70,9 +70,11 @@ from ui import (
     rejected_values,
     results,
     rolling,
+    save_stripes_button,
     signed,
     signed_color,
     source_note,
+    stripes_png,
     styled,
     t,
     table,
@@ -113,6 +115,22 @@ def period(p: tuple[int, int], short: bool = False) -> str:
 
 
 # =============================================================================
+def _city_stripes(cities: list[dict]) -> None:
+    """One warming-stripes strip per city under the France one, the fastest-warming city first (#94)."""
+    y = table("city_yearly")
+    y = y[y["valid_temp"] & y["year"].between(START, END)]
+    grid = city_stripes(y, REF, pd.Series({c["city"]: c["slope"] for c in cities}))
+    fig = go.Figure(go.Heatmap(
+        z=grid.to_numpy(), x=grid.columns, y=grid.index, colorscale=DIVERGING, zmid=0, showscale=False,
+        xgap=0, ygap=1, hovertemplate=t("overview.city_stripes_hover")))
+    fig.update_layout(yaxis=dict(autorange="reversed", tickfont_size=11, fixedrange=True),
+                      xaxis=dict(showline=False, showgrid=False, dtick=10, tickformat="d"))
+    csv = grid.round(3).rename_axis(t("common.city")).reset_index()
+    csv.columns = [str(c) for c in csv.columns]
+    chart(fig, 40 + 17 * len(grid), t("overview.city_stripes_title"),
+          t("overview.city_stripes_sub", first=REF[0], last=REF[1]), margin=dict(l=0, r=0, b=28), data=csv)
+
+
 def page_overview():
     r = results()
     w, ex, pl = r["warming"], r["extremes"], r.get("pipeline", {})
@@ -147,6 +165,12 @@ def page_overview():
     anomaly_csv = pd.DataFrame({t("chart.csv_year"): years, t("overview.csv_anomaly"): anom.round(3)})
     chart(fig, 170, t("overview.stripes_title"), t("overview.stripes_sub", first=REF[0], last=REF[1]),
           margin=dict(l=0, r=0, b=28), data=anomaly_csv)
+    save_stripes_button(
+        stripes_png(years, anom, t("overview.stripes_image_label", name=t("overview.stripes_label"),
+                                   first=int(years.min()), last=int(years.max())),
+                    t("overview.stripes_image_caption")), t("overview.stripes_label"))
+
+    _city_stripes(r["heterogeneity"]["cities"])
 
     left, right = st.columns([3, 2], gap="large")
     with left:
