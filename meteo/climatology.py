@@ -162,3 +162,13 @@ def month_so_far(series: pd.DataFrame, ref: tuple[int, int], start_year: int, mi
             "first_year": int(means.index.min())}
 
 
+
+
+def typical_year(monthly: pd.DataFrame, city: str, period: tuple[int, int]) -> pd.DataFrame:
+    """The climate of one city in twelve rows (month 1 to 12): mean TN, TX and TM, and the mean monthly rainfall in
+    mm, over the years of `period`. Months too incomplete for temperature (or for rain) are left out of that
+    column's mean, so a month with no valid value is NaN rather than a wrong number."""
+    m = monthly[(monthly["city"] == city) & monthly["year"].between(*period)]
+    temp = m[m["valid_temp"]].groupby("month")[["tn", "tx", "tmean"]].mean()
+    rain = m[m["valid_rain"]].groupby("month")["rr"].mean()
+    return pd.concat([temp, rain], axis=1).reindex(range(1, 13)).rename_axis("month").reset_index()

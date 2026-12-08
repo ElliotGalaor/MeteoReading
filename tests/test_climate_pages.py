@@ -185,3 +185,21 @@ def test_wind_is_in_kmh_in_the_pivot_table():
         for key, m in ds.measures.items():
             if key in ("ffm", "fxi"):
                 assert m.unit == "km/h" and m.sql.startswith("3.6 *")
+
+
+def test_typical_year_averages_the_reference_period_and_skips_incomplete_months():
+    """One row per month: means over the period's years only, an incomplete month leaves its column blank (#98)."""
+    from meteo.climatology import typical_year
+    rows = []
+    for year in (1990, 2000, 2010):
+        for month in range(1, 13):
+            rows.append({"city": "X", "year": year, "month": month, "tn": month, "tx": month + 10.0,
+                         "tmean": month + 5.0, "rr": 50.0 if year == 2000 else 70.0,
+                         "valid_temp": not (year == 2010 and month == 3), "valid_rain": month != 7})
+    m = pd.DataFrame(rows)
+    ty = typical_year(m, "X", (1991, 2020))
+    assert ty["month"].tolist() == list(range(1, 13))
+    assert ty.loc[0, "rr"] == 60.0                  # 1990 is outside the period
+    assert ty.loc[2, "tx"] == 13.0 and ty.loc[2, "tn"] == 3.0   # March 2010 is dropped, 2000 remains
+    assert np.isnan(ty.loc[6, "rr"]) and ty.loc[6, "tx"] == 17.0
+    assert typical_year(m, "Nowhere", (1991, 2020))[["tn", "tx", "rr"]].isna().all().all()
