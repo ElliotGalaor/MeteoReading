@@ -1,6 +1,8 @@
 """Dashboard page: a bulletin of the coming days projected from past measurements (not a weather forecast)."""
 from __future__ import annotations
 
+import html
+
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
@@ -75,7 +77,8 @@ def _risks(day: pd.Series) -> list[str]:
 
 
 def _card(day: pd.Series, today: pd.Timestamp) -> None:
-    st.markdown(f"**{fmt_date(day['date'], 'weekday')}**  \n:gray[{_when(day, today)}]")
+    st.markdown(f"<div class='pj-day'>{html.escape(fmt_date(day['date'], 'weekday'))}</div>"
+                f"<div class='pj-when'>{html.escape(_when(day, today))}</div>", unsafe_allow_html=True)
     st.markdown(f"<div class='pj-temp'><b>{num(day['tx'], 0)}°</b><span> / {num(day['tn'], 0)}°</span></div>"
                 f"<div class='pj-range'>{t('pred.range_max', low=num(day['tx_low'], 0), high=num(day['tx_high'], 0))}"
                 f"<br>{t('pred.range_min', low=num(day['tn_low'], 0), high=num(day['tn_high'], 0))}</div>",
@@ -215,7 +218,10 @@ def page_projection():
     page_header(t("pred.title"), tab=t("app.nav_prediction"), lead=t("pred.lead"))
     st.warning(t("pred.warning"), icon=":material/info:")
     p_ = theme()
-    st.markdown(f"<style>.pj-temp {{ font-size: 1.7rem; color: {p_['ink']}; line-height: 1.2; margin-top: 0.2rem; }}"
+    st.markdown(f"<style>.pj-day {{ font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden;"
+                f" text-overflow: ellipsis; }} .pj-when {{ color: {p_['ink2']}; white-space: nowrap; overflow: hidden;"
+                f" text-overflow: ellipsis; }}"
+                f".pj-temp {{ font-size: 1.7rem; color: {p_['ink']}; line-height: 1.2; margin-top: 0.2rem; }}"
                 f".pj-temp span {{ color: {p_['ink2']}; font-size: 1.25rem; }}"
                 f".pj-range {{ color: {p_['ink2']}; font-size: 0.82rem; margin-bottom: 0.6rem; }}</style>",
                 unsafe_allow_html=True)
