@@ -5,6 +5,7 @@ import re
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, time, timedelta
+from pathlib import Path
 from urllib.parse import urlparse
 
 import folium
@@ -34,6 +35,7 @@ from meteo.gps import (
     summary,
     to_gpx,
 )
+from meteo.i18n import catalog
 from meteo.links import tracks_from_link
 from meteo.osm_routes import nearby_relations, relation_track
 from meteo.palette import DARK_SURFACE
@@ -224,6 +226,13 @@ def _samples() -> dict[str, str]:
     return out
 
 
+def _sample_label(path: str, gpx_name: str) -> str:
+    """The name of a sample in the page language (catalog key "route.sample_<file name>"); the GPX name stays the key kept
+    in the session and in a shared link."""
+    key = "route.sample_" + re.sub(r"\W+", "_", Path(path).stem.lower())
+    return t(key) if key in catalog("en") else gpx_name
+
+
 @st.cache_data(show_spinner=False, ttl=1800)
 def _reading(points: pd.DataFrame, name: str):
     """Cached for 30 minutes: changing a widget and coming back does not call the API again. The reading keeps the
@@ -380,9 +389,12 @@ def page_route():
                     names = list(samples)
                     default = next((n for n in names if n.startswith("Paris")), names[0])
                     restore("route_sample", "sample", default, valid=lambda v: v in names)
-                    name = st.selectbox(t("route.sample"), names, key="route_sample")
-                    points, name, time_issue = _pick(_parse(open(samples[name], "rb").read(), samples[name]),
-                                                     f"pick_{name}")
+                    key = st.selectbox(t("route.sample"), names, key="route_sample",
+                                       format_func=lambda n: _sample_label(samples[n], n))
+                    tracks = _parse(open(samples[key], "rb").read(), samples[key])
+                    points, name, time_issue = _pick(tracks, f"pick_{key}")
+                    if len(tracks) == 1:       # a sample holds one track: show its name in the page language
+                        name = _sample_label(samples[key], name)
             except ValueError as exc:
                 st.error(t("route.track_error", error=exc))
                 return

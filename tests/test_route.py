@@ -372,3 +372,24 @@ def test_activity_is_guessed_from_whole_words(monkeypatch):
     assert _guess_activity("Lyon to Marseille by car") == "Driving"
     assert _guess_activity("Two cars, one van") == "Driving"                                       # plurals too
     assert _guess_activity("Rouge A/R /les-sentiers-balises/trace-rouge-gpx-et-carte/") == "Walking"  # a link (#88)
+
+
+def test_sample_names_follow_the_page_language():
+    """The sample selector shows a catalog name per language; the GPX name stays the key (#102)."""
+    from pathlib import Path
+
+    from meteo import i18n
+    from route_page import _sample_label
+    path = str(Path(__file__).resolve().parents[1] / "samples" / "paris_versailles_bike.gpx")
+    for code in ("en", "fr"):
+        for gpx in Path(path).parent.glob("*.gpx"):
+            key = "route.sample_" + gpx.stem.lower().replace("-", "_")
+            assert key in i18n.catalog(code), (code, key)
+    old = i18n._provider
+    try:
+        i18n._provider = lambda: "fr"
+        assert _sample_label(path, "Paris to Versailles by bike (simplified)") == "Paris à Versailles à vélo (simplifié)"
+        i18n._provider = lambda: "en"
+        assert _sample_label(path, "x") == "Paris to Versailles by bike (simplified)"
+    finally:
+        i18n._provider = old
