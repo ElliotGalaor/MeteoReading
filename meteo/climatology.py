@@ -62,6 +62,20 @@ def record_envelope(daily: pd.DataFrame, col: str, before_year: int) -> pd.DataF
                                    "low": lo[col].to_numpy(), "low_year": lo["year"].to_numpy()}), on=["month", "day"])
 
 
+def year_curves(daily: pd.DataFrame, col: str, years, on_year: int) -> pd.DataFrame:
+    """Daily values of `col` in each of `years`, dated in `on_year` so that the curves share one calendar axis
+    (29 February is left out). Columns: year, date, value."""
+    d = daily[["date", col]].dropna()
+    dates = pd.to_datetime(d["date"])
+    d = d.assign(year=dates.dt.year.to_numpy(), month=dates.dt.month.to_numpy(), day=dates.dt.day.to_numpy())
+    d = d[d["year"].isin(list(years)) & ~((d["month"] == 2) & (d["day"] == 29))]
+    if d.empty:
+        return pd.DataFrame(columns=["year", "date", "value"])
+    date = pd.to_datetime(dict(year=on_year, month=d["month"], day=d["day"]))
+    return pd.DataFrame({"year": d["year"].to_numpy(), "date": date.to_numpy(), "value": d[col].to_numpy()}
+                        ).sort_values(["year", "date"]).reset_index(drop=True)
+
+
 def records_set(daily: pd.DataFrame, col: str, year: int, high: bool = True) -> pd.DataFrame:
     """Days of `year` whose value equalled or beat the record of their calendar day in the previous years.
     Columns: date, value, previous (record before), previous_year."""

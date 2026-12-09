@@ -14,6 +14,7 @@ from meteo.climatology import (
     record_envelope,
     records_between,
     records_set,
+    year_curves,
 )
 from meteo.episodes import day_in_context, detect, dry_spells, rank_text
 from meteo.pivot import datasets
@@ -203,3 +204,14 @@ def test_typical_year_averages_the_reference_period_and_skips_incomplete_months(
     assert ty.loc[2, "tx"] == 13.0 and ty.loc[2, "tn"] == 3.0   # March 2010 is dropped, 2000 remains
     assert np.isnan(ty.loc[6, "rr"]) and ty.loc[6, "tx"] == 17.0
     assert typical_year(m, "Nowhere", (1991, 2020))[["tn", "tx", "rr"]].isna().all().all()
+
+
+def test_year_curves_share_the_calendar_of_the_chosen_year():
+    d = daily(range(1999, 2005))
+    c = year_curves(d, "tx", [2000, 2003], 2001)
+    assert sorted(c["year"].unique()) == [2000, 2003]
+    assert c["date"].dt.year.eq(2001).all()                           # every curve is dated in the chosen year
+    assert (c.groupby("year").size() == 365).all()                    # 2000 is a leap year: 29 February is left out
+    day = c[c["date"] == "2001-07-15"].set_index("year")["value"]
+    assert day[2003] == d[d["date"] == "2003-07-15"]["tx"].iloc[0]
+    assert year_curves(d, "tx", [1900], 2001).empty

@@ -23,7 +23,7 @@ from date_page import page_date
 from future_page import page_future
 from gestures import chart_gestures
 from idle import pause_when_idle
-from meteo.climatology import day_of_year, record_envelope, typical_year
+from meteo.climatology import day_of_year, record_envelope, typical_year, year_curves
 from meteo.stats import SEASONS, city_stripes, trend
 from pivot_page import page_pivot
 from projection_page import page_projection
@@ -422,13 +422,21 @@ def page_year():
     restore("year_city", "city", "Paris", valid=lambda v: v in CITIES)
     restore("year_year", "year", 2022 if 2022 in years else years[0], parse=int, valid=lambda v: v in years)
     restore("year_variable", "variable", "Maximum", parse=str.capitalize, valid=lambda v: v in YEAR_VARIABLES)
-    f = st.columns([2, 1.4, 3])
+    restore("year_compare", "compare", parse=lambda v: v if v == "all" else int(v),
+            valid=lambda v: v == "all" or v in years)
+    f = st.columns([2, 1.4, 1.6, 3])
     city = f[0].selectbox(t("common.city"), CITIES, key="year_city")
     year = f[1].selectbox(t("common.year"), years, key="year_year",
                           format_func=lambda y: t("common.in_progress", year=y) if y > END else str(y))
-    var = f[2].segmented_control(t("year.variable"), YEAR_VARIABLES, required=True, key="year_variable",
+    compare_options = [None, "all"] + [y for y in years if y != year]
+    if st.session_state.get("year_compare") not in compare_options:
+        st.session_state["year_compare"] = None            # the year chosen above can not be compared with itself
+    compare = f[2].selectbox(t("year.compare"), compare_options, key="year_compare",
+                             format_func=lambda c: t("year.compare_none") if c is None else
+                             t("year.compare_all") if c == "all" else str(c))
+    var = f[3].segmented_control(t("year.variable"), YEAR_VARIABLES, required=True, key="year_variable",
                                  format_func=lambda v: t(f"year.{v}")) or "Maximum"
-    publish({"city": city, "year": year, "variable": var.lower()})
+    publish({"city": city, "year": year, "variable": var.lower(), "compare": compare if var != "Rainfall" else None})
     d = d_all[d_all["city"] == city]
     if var == "Rainfall":
         _year_rain(city, year, d)
@@ -487,6 +495,8 @@ def page_year():
                     hoverinfo="skip")
     fig.add_scatter(x=ref_dates, y=clim["mean"], mode="lines", line=dict(color=MUTED, width=1.6),
                     name=t("common.normal_of", first=REF[0], last=REF[1]), hoverinfo="skip")
+    if compare is not None:
+        _compare_traces(fig, d, col, year, compare)
     fig.add_scatter(x=yr["date"], y=yr[col], mode="lines", line=dict(color=INK, width=1.6), name=str(year),
                     customdata=np.stack([yr["mean"], yr["anom"]], axis=1), hovertemplate=t("year.year_hover"))
     hot, cold = yr[yr[col] > yr["p90"]], yr[yr[col] < yr["p10"]]
@@ -516,6 +526,23 @@ def page_year():
     fig.update_layout(yaxis_title="°C", showlegend=False)
     chart(fig, 320, t("year.month_title"))
     source_note()
+
+
+def _compare_traces(fig: go.Figure, d: pd.DataFrame, col: str, year: int, compare) -> None:
+    """Behind the chosen year: a second year as a thinner coloured line, or every other year as thin grey lines
+    (one legend entry for all of them, the hover names the nearest year)."""
+    others = [y for y in range(START, int(d["date"].dt.year.max()) + 1) if y != year] if compare == "all" else [compare]
+    curves = year_curves(d, col, others, year)
+    hover = t("year.compare_hover")
+    if compare == "all":
+        grey = dict(color="rgba(128,128,128,0.35)", width=0.8)
+        fig.add_scatter(x=[None], y=[None], mode="lines", line=grey, name=t("year.compare_others"), hoverinfo="skip")
+        for y, c in curves.groupby("year"):
+            fig.add_scatter(x=c["date"], y=c["value"], mode="lines", line=grey, name=str(y), showlegend=False,
+                            hovertemplate=hover)
+    elif not curves.empty:
+        fig.add_scatter(x=curves["date"], y=curves["value"], mode="lines", line=dict(color=SERIES[0], width=1.2),
+                        name=str(compare), hovertemplate=hover)
 
 
 def _doy_dates(year: int, doys) -> pd.Series:
