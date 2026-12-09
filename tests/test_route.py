@@ -20,12 +20,14 @@ from meteo.gps import (
     with_times,
 )
 from meteo.route_weather import (
+    arrow_rows,
     build_reading_table,
     choose_source,
     epoch_seconds,
     interpolate_at,
     read_route,
     summarize,
+    wind_arrow,
     wind_components,
 )
 
@@ -196,6 +198,18 @@ def test_wind_components():
     head, cross = wind_components([20, 20, 20], [0, 0, 0], [0, 180, 90])   # wind from the north
     assert head.tolist() == pytest.approx([20, -20, 0], abs=1e-9)
     assert cross.tolist() == pytest.approx([0, 0, 20], abs=1e-9)
+
+
+def test_wind_arrows_point_the_way_the_wind_blows():
+    # Wind from the north blows south; from the west blows east; no direction, no arrow
+    assert [wind_arrow(d) for d in (0, 90, 180, 270, 350)] == ["↓", "←", "↑", "→", "↓"]
+    assert wind_arrow(float("nan")) == ""
+
+
+def test_arrow_rows_are_few_and_keep_both_ends():
+    assert arrow_rows(5) == [0, 1, 2, 3, 4]
+    rows = arrow_rows(500)
+    assert len(rows) <= 12 and rows[0] == 0 and rows[-1] == 499
 
 
 def test_summary_finds_rain_and_gusts():
