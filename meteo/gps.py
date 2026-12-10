@@ -299,9 +299,9 @@ def _parse_kml(data: bytes) -> tuple[list[_Piece], str | None]:
         tracks = [el for el in pm.iter() if _local(el.tag) == "Track"]
         if tracks:
             parts = []
-            for tr in tracks:
-                whens = [el.text for el in tr if _local(el.tag) == "when"]
-                coords = [el.text for el in tr if _local(el.tag) == "coord"]
+            for track in tracks:
+                whens = [el.text for el in track if _local(el.tag) == "when"]
+                coords = [el.text for el in track if _local(el.tag) == "coord"]
                 rows = []
                 for when, c in zip(whens, coords, strict=False):
                     v = (c or "").split()
