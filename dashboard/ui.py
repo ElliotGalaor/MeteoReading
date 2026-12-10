@@ -243,6 +243,13 @@ def is_narrow(px: int = NARROW_PX) -> bool:
     return width < px if width else is_phone()
 
 
+def choice_control(label: str, options, narrow: bool | None = None, **kwargs):
+    """A single-choice button row that wraps onto several lines on a narrow screen (a segmented control stays on one
+    line and is clipped when its labels are long, #113)."""
+    narrow = is_narrow() if narrow is None else narrow
+    return (st.pills if narrow else st.segmented_control)(label, options, **kwargs)
+
+
 # The narrow layout for the columns the pages lay side by side, from 640 px of window (below, Streamlit stacks them
 # itself): two columns stack, three or more go two by two
 NARROW_CSS = """
