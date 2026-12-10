@@ -254,6 +254,23 @@ def compass(deg: float) -> str:
     return words("rw.compass")[int(((deg % 360) + 22.5) // 45) % 8]
 
 
+WIND_ARROWS = "↑↗→↘↓↙←↖"   # the way the wind blows, clockwise from north
+
+
+def wind_arrow(wind_from_deg: float) -> str:
+    """Arrow glyph pointing the way the wind blows (opposite of where it comes from), or "" without a direction."""
+    if pd.isna(wind_from_deg):
+        return ""
+    return WIND_ARROWS[int(((wind_from_deg + 180) % 360 + 22.5) // 45) % 8]
+
+
+def arrow_rows(n: int, count: int = 12) -> list[int]:
+    """Row numbers of about `count` evenly spread points out of `n`, always keeping the two ends."""
+    if n <= count:
+        return list(range(n))
+    return sorted({round(i * (n - 1) / (count - 1)) for i in range(count)})
+
+
 def condition(code) -> str:
     """Name of a WMO weather code in the current language."""
     if code is None or pd.isna(code) or int(code) not in WEATHER_CODES:

@@ -59,6 +59,7 @@ from meteo.route_weather import (
     FORECAST_FUTURE_DAYS,
     POLLEN,
     api_weight,
+    arrow_rows,
     clock_format,
     clock_text,
     localize,
@@ -67,6 +68,7 @@ from meteo.route_weather import (
     summarize,
     track_timezone,
     whole,
+    wind_arrow,
 )
 from meteo.routing import drawn_name, geocode, track_from_waypoints, waypoints_from_drawings
 from meteo.vigilance import OFFICIAL_PAGE, at_points, departments
@@ -1114,6 +1116,12 @@ def _map(track: Track, pts: pd.DataFrame, tz: str) -> None:
     fig.add_trace(go.Scattermap(
         lat=pts["lat"], lon=pts["lon"], mode="markers", marker=marker, customdata=custom, name=t("route.weather"),
         hovertemplate=t("route.map_hover")))
+    if st.toggle(t("route.wind_arrows"), value=not is_narrow(), key="route_wind_arrows", help=t("route.wind_arrows_help")):
+        rows = arrow_rows(len(pts))
+        arrows = pts.iloc[rows]
+        fig.add_trace(go.Scattermap(
+            lat=arrows["lat"], lon=arrows["lon"], mode="text", text=[wind_arrow(d) for d in arrows["wind_direction_10m"]],
+            textfont=dict(size=24, color=INK), customdata=custom[rows], hovertemplate=t("route.map_hover")))
     ends = pts.iloc[[0, -1]]
     fig.add_trace(go.Scattermap(lat=ends["lat"], lon=ends["lon"], mode="markers+text",
                                 text=[t("route.map_start"), t("route.map_finish")],
