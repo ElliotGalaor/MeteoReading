@@ -35,3 +35,20 @@ def test_a_narrow_main_column_gets_the_narrow_layout(tmp_path):
     assert page(tmp_path, 560).markdown[0].value == "narrow=True cards=False width=560"     # a tablet, sidebar open
     assert page(tmp_path, 800).markdown[0].value == "narrow=False cards=False width=800"    # cards need 880 px
     assert page(tmp_path, 1120).markdown[0].value == "narrow=False cards=True width=1120"
+
+
+def _choice_page(tmp_path: Path, width: int) -> AppTest:
+    script = tmp_path / "choice.py"
+    script.write_text(PAGE.replace('st.markdown(f"narrow', 'ui.choice_control("x", ["a", "b"], key="k")\nst.markdown(f"narrow'),
+                      encoding="utf-8")
+    at = AppTest.from_file(str(script))
+    at.session_state["main_width"] = width
+    return at.run()
+
+
+def test_a_single_choice_row_wraps_on_a_narrow_screen_and_stays_segmented_on_a_wide_one(tmp_path):
+    """Long French labels were cut off on a phone by the one-line segmented control (#113)."""
+    narrow, wide = _choice_page(tmp_path, 390), _choice_page(tmp_path, 1120)
+    assert not narrow.exception and not wide.exception
+    assert narrow.get("button_group")[0].proto.style == narrow.get("button_group")[0].proto.PILLS
+    assert wide.get("button_group")[0].proto.style == wide.get("button_group")[0].proto.SEGMENTED_CONTROL
