@@ -24,7 +24,7 @@ from date_page import page_date
 from future_page import page_future
 from gestures import chart_gestures
 from idle import pause_when_idle
-from meteo.climatology import day_of_year, record_envelope, typical_year, year_curves
+from meteo.climatology import day_of_year, normals_with_year, record_envelope, typical_year, year_curves
 from meteo.stats import SEASONS, city_stripes, trend
 from pivot_page import page_pivot
 from projection_page import page_projection
@@ -381,6 +381,14 @@ def page_city():
         chart(fig, 400, t("city.climate_title", city=who_), t("city.climate_sub", ref=period(REF)))
         if ty[["tn", "tx", "tmean", "rr"]].isna().any().any():
             st.caption(t("city.climate_gaps"))
+        st.markdown(f"**{t('city.normals_title', ref=period(REF))}**")
+        nt = normals_with_year(ty)
+        nt["month"] = [months[m - 1] if m else t("city.normals_year") for m in nt["month"]]
+        nt = nt.set_index("month").rename_axis(None)[["tx", "tn", "tmean", "rr"]].rename(columns={
+            "tx": t("city.normals_tx"), "tn": t("city.normals_tn"), "tmean": t("city.normals_tm"),
+            "rr": t("city.normals_rr")})
+        st.dataframe(styled(nt, {c: number(1) for c in nt.columns[:3]} | {nt.columns[3]: number(0)}),
+                     width="stretch")
     else:
         st.info(t("city.climate_none", city=who_))
 
