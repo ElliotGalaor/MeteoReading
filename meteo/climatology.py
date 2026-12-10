@@ -186,3 +186,13 @@ def typical_year(monthly: pd.DataFrame, city: str, period: tuple[int, int]) -> p
     temp = m[m["valid_temp"]].groupby("month")[["tn", "tx", "tmean"]].mean()
     rain = m[m["valid_rain"]].groupby("month")["rr"].mean()
     return pd.concat([temp, rain], axis=1).reindex(range(1, 13)).rename_axis("month").reset_index()
+
+
+def normals_with_year(typical: pd.DataFrame) -> pd.DataFrame:
+    """The typical-year frame plus a thirteenth row (month 0) for the whole year: mean TN, TX and TM over the months,
+    and the rainfall summed over the months. A column with a missing month has no year value (NaN), because a mean
+    or a total of eleven months would be wrong."""
+    cols = ["tn", "tx", "tmean", "rr"]
+    full = typical[cols].notna().all()
+    year = {c: (typical[c].sum() if c == "rr" else typical[c].mean()) if full[c] else np.nan for c in cols}
+    return pd.concat([typical, pd.DataFrame([{"month": 0, **year}])], ignore_index=True)

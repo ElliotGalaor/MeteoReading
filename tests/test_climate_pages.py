@@ -206,6 +206,17 @@ def test_typical_year_averages_the_reference_period_and_skips_incomplete_months(
     assert typical_year(m, "Nowhere", (1991, 2020))[["tn", "tx", "rr"]].isna().all().all()
 
 
+def test_normals_table_adds_a_year_row_and_leaves_it_blank_when_a_month_is_missing():
+    """Year row: mean temperatures, rainfall summed; any missing month blanks that column's year value (#109)."""
+    from meteo.climatology import normals_with_year
+    ty = pd.DataFrame({"month": range(1, 13), "tn": 1.0, "tx": 11.0, "tmean": 6.0, "rr": 50.0})
+    ty.loc[6, "tx"] = np.nan
+    out = normals_with_year(ty)
+    assert len(out) == 13 and out.iloc[-1]["month"] == 0
+    assert out.iloc[-1]["tn"] == 1.0 and out.iloc[-1]["rr"] == 600.0
+    assert np.isnan(out.iloc[-1]["tx"])
+
+
 def test_year_curves_share_the_calendar_of_the_chosen_year():
     d = daily(range(1999, 2005))
     c = year_curves(d, "tx", [2000, 2003], 2001)
