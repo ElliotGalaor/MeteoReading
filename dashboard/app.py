@@ -17,6 +17,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
+from year_compare import compare_select
 
 import language
 from date_page import page_date
@@ -431,11 +432,9 @@ def page_year():
     compare_options = [None, "all"] + [y for y in years if y != year]
     if st.session_state.get("year_compare") not in compare_options:
         st.session_state["year_compare"] = None            # the year chosen above can not be compared with itself
-    compare = f[2].selectbox(t("year.compare"), compare_options, key="year_compare",
-                             format_func=lambda c: t("year.compare_none") if c is None else
-                             t("year.compare_all") if c == "all" else str(c))
     var = f[3].segmented_control(t("year.variable"), YEAR_VARIABLES, required=True, key="year_variable",
                                  format_func=lambda v: t(f"year.{v}")) or "Maximum"
+    compare = compare_select(f[2], compare_options, var == "Rainfall")
     publish({"city": city, "year": year, "variable": var.lower(), "compare": compare if var != "Rainfall" else None})
     d = d_all[d_all["city"] == city]
     if var == "Rainfall":

@@ -1,0 +1,41 @@
+"""Year page: the "Compare with" select is disabled for rainfall, where it does nothing (#108)."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from streamlit.testing.v1 import AppTest
+
+DASHBOARD = Path(__file__).resolve().parents[1] / "dashboard"
+PAGE = f"""
+import sys
+sys.path.insert(0, {str(DASHBOARD)!r})
+import streamlit as st
+from year_compare import compare_select
+
+var = st.segmented_control("Variable", ["Maximum", "Rainfall"], key="v", default="Maximum")
+compare_select(st.columns(2)[0], [None, "all", 2021], var == "Rainfall")
+"""
+
+
+def page(tmp_path: Path, variable: str) -> AppTest:
+    script = tmp_path / "page.py"
+    script.write_text(PAGE, encoding="utf-8")
+    at = AppTest.from_file(str(script))
+    at.session_state["v"] = variable
+    return at.run()
+
+
+def test_the_select_works_for_a_temperature(tmp_path):
+    at = page(tmp_path, "Maximum")
+    assert not at.exception
+    assert at.selectbox(key="year_compare").disabled is False
+
+
+def test_the_select_is_disabled_for_rainfall_and_keeps_its_choice(tmp_path):
+    at = page(tmp_path, "Maximum")
+    at.selectbox(key="year_compare").select("all").run()
+    at.session_state["v"] = "Rainfall"
+    at.run()
+    box = at.selectbox(key="year_compare")
+    assert box.disabled is True
+    assert box.value == "all"
