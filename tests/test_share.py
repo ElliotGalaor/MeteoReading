@@ -52,3 +52,33 @@ def test_the_choices_are_written_to_the_address(tmp_path):
     at.selectbox[0].select("Brest").run()
     assert at.query_params["city"] == "Brest"
     assert at.query_params["year"] == "2022"
+
+
+INTERRUPTED = f"""
+import sys
+sys.path.insert(0, {str(DASHBOARD)!r})
+import streamlit as st
+from share import publish, restore
+
+CITIES = ["Paris", "Lyon", "Brest"]
+restore("city", "city", "Paris", valid=lambda v: v in CITIES)
+if not st.session_state.get("drawn"):
+    st.session_state["drawn"] = True
+    st.session_state.pop("city")    # the first run is cut before the widget is drawn: its value is lost
+    st.stop()
+city = st.selectbox("City", CITIES, key="city")
+publish({{"city": city}})
+"""
+
+
+def test_a_link_still_applies_when_the_first_run_is_cut_before_the_widgets(tmp_path):
+    """#116: a fresh session opened on ?city=Lyon showed Paris because the link was marked as read too early."""
+    script = tmp_path / "page.py"
+    script.write_text(INTERRUPTED, encoding="utf-8")
+    at = AppTest.from_file(str(script))
+    at.query_params["city"] = "Lyon"
+    at.run()
+    assert not at.exception and not at.selectbox
+    at.run()
+    assert at.selectbox[0].value == "Lyon"
+    assert at.query_params["city"] == "Lyon"

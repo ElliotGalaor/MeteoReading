@@ -59,12 +59,13 @@ def _marker(name: str) -> str:
 
 
 def from_link(name: str, multi: bool = False):
-    """The raw value of `name` in the address when it was not written by this page (a link was opened), else None."""
+    """The raw value of `name` in the address when it was not written by this page (a link was opened), else None.
+    A run that stops before `publish` (the browser asks for a new run while the first one is drawing) leaves the
+    marker alone, so the next run reads the link again instead of keeping the default."""
     raw = st.query_params.get_all(name) if multi else st.query_params.get(name)
     if not raw or raw == st.session_state.get(_marker(name)):
         return None
-    st.session_state[_marker(name)] = raw
-    return raw
+    return raw   # the marker is set by `publish`, once the page has drawn its widgets with the value
 
 
 def restore(key: str, name: str, default: Any = None, parse: Callable[[str], Any] = str,
