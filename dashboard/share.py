@@ -103,6 +103,18 @@ def publish(values: dict[str, Any]) -> None:
         st.session_state[_marker(name)] = text
 
 
+def reference_control(key: str, choices: dict[str, tuple[int, int]]) -> tuple[int, int]:
+    """The "Reference period" control of a page: `choices` maps a label to a period, the first is the default. The
+    choice comes from the link's `ref` parameter and is returned as a period."""
+    default = next(iter(choices))
+    restore(key, "ref", default, valid=lambda v: v in choices)
+    if st.session_state.get(key) not in choices:
+        st.session_state[key] = default
+    choice = st.segmented_control(t("common.reference"), list(choices), required=True, key=key,
+                                  help=t("common.reference_help")) or default
+    return choices[choice]
+
+
 def copy_link() -> None:
     import html
     import json

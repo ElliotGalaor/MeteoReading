@@ -54,6 +54,41 @@ def test_the_choices_are_written_to_the_address(tmp_path):
     assert at.query_params["year"] == "2022"
 
 
+REF_PAGE = """
+import sys
+sys.path.insert(0, {dash!r})
+import streamlit as st
+from share import publish, reference_control
+
+ref = reference_control("ref", {{"1991-2020": (1991, 2020), "1961-1990": (1961, 1990)}})
+st.write(f"period {{ref[0]}}-{{ref[1]}}")
+publish({{"ref": None if ref == (1991, 2020) else f"{{ref[0]}}-{{ref[1]}}"}})
+"""
+
+
+def ref_page(tmp_path: Path, **params) -> AppTest:
+    script = tmp_path / "ref_page.py"
+    script.write_text(REF_PAGE.format(dash=str(DASHBOARD)), encoding="utf-8")
+    at = AppTest.from_file(str(script))
+    for k, v in params.items():
+        at.query_params[k] = v
+    return at.run()
+
+
+def test_the_reference_period_defaults_to_the_current_normal_and_follows_the_link(tmp_path):
+    at = ref_page(tmp_path)
+    assert not at.exception and at.markdown[0].value == "period 1991-2020"
+    assert "ref" not in at.query_params
+    at = ref_page(tmp_path, ref="1961-1990")
+    assert at.markdown[0].value == "period 1961-1990"
+    assert at.query_params["ref"] == ["1961-1990"] or at.query_params["ref"] == "1961-1990"
+
+
+def test_a_bad_reference_period_in_the_link_falls_back_to_the_default(tmp_path):
+    at = ref_page(tmp_path, ref="1900-1930")
+    assert not at.exception and at.markdown[0].value == "period 1991-2020"
+
+
 INTERRUPTED = f"""
 import sys
 sys.path.insert(0, {str(DASHBOARD)!r})

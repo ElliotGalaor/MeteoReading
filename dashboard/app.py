@@ -31,7 +31,7 @@ from projection_page import page_projection
 from recent_panel import last_measurement, lately_panel
 from route_page import page_route
 from seasons_panel import seasons_panel
-from share import from_link, publish, restore
+from share import from_link, publish, reference_control, restore
 from ui import (
     CFG,
     COOL,
@@ -252,6 +252,14 @@ def _city_series(col: str, season: str) -> pd.DataFrame:
     return g.rename(columns={g.columns[2]: col})[["city", "year", col]]
 
 
+REF_CHOICES = {period(REF): REF, period(OLD): OLD}   # the default first
+
+
+def ref_control(key: str) -> tuple[int, int]:
+    """The reference period chosen on this page (default: the project's), kept in the link as `ref`."""
+    return reference_control(key, REF_CHOICES)
+
+
 def page_city():
     page_header(t("city.title"), t("city.lead"))
     restore("city_sel", "cities", ["Paris", "Marseille"], multi=True,
@@ -282,7 +290,8 @@ def page_city():
     mode = f[3].segmented_control(t("city.display"), ["Values", "Anomaly"], required=True, key="city_mode",
                                   format_func=lambda v: t(f"city.{v}")) or "Values"
     period_ = st.slider(t("common.period"), START, END, key="city_period")
-    publish({"cities": sel, "indicator": col, "season": None if season == "Whole year" else season.lower(),
+    ref = ref_control("city_ref")
+    publish({"ref": None if ref == REF else period(ref), "cities": sel, "indicator": col, "season": None if season == "Whole year" else season.lower(),
              "display": None if mode == "Values" else mode.lower(),
              "from": None if period_[0] == START else period_[0], "to": None if period_[1] == END else period_[1]})
     if period_[1] - period_[0] < 1:
@@ -298,7 +307,7 @@ def page_city():
     relative = col == "rr"
     anomaly = mode == "Anomaly"
     if anomaly:
-        normals = df[df["year"].between(*REF)].groupby("city")[col].mean()
+        normals = df[df["year"].between(*ref)].groupby("city")[col].mean()
         base = df["city"].map(normals)
         df[col] = (df[col] / base - 1) * 100 if relative else df[col] - base
     # Moving average on the whole series, then cut to the period: narrowing the period must not change it
@@ -322,7 +331,7 @@ def page_city():
     fig.update_layout(hovermode="x unified", yaxis_title=y_unit, xaxis=dict(tickformat="d"))
     label = ind_label(col) if season == "Whole year" else t("city.title_season", indicator=ind_label(col),
                                                              season=season_label(season).lower())
-    chart(fig, 460, t("city.title_anomaly", label=label, first=REF[0], last=REF[1]) if anomaly else label,
+    chart(fig, 460, t("city.title_anomaly", label=label, first=ref[0], last=ref[1]) if anomaly else label,
           t("city.sub", first=period_[0], last=period_[1]))
 
     cols = st.columns(len(sel))
@@ -362,7 +371,7 @@ def page_city():
 
     who_ = sel[0] if len(sel) == 1 else st.selectbox(t("common.city"), sel, key="climate_city",
                                                      help=t("city.climate_city_help"))
-    ty = typical_year(table("city_monthly"), who_, REF)
+    ty = typical_year(table("city_monthly"), who_, ref)
     if ty[["tn", "tx", "rr"]].notna().any().all():
         fig = make_subplots(specs=[[{"secondary_y": True}]])
         fig.add_bar(x=months, y=ty["rr"], name=t("city.var_rr"), marker_color=SERIES[0], opacity=0.35,
@@ -378,10 +387,10 @@ def page_city():
         fig.update_layout(hovermode="x unified")
         fig.update_yaxes(title_text="°C", secondary_y=False)
         fig.update_yaxes(title_text="mm", rangemode="tozero", showgrid=False, secondary_y=True)
-        chart(fig, 400, t("city.climate_title", city=who_), t("city.climate_sub", ref=period(REF)))
+        chart(fig, 400, t("city.climate_title", city=who_), t("city.climate_sub", ref=period(ref)))
         if ty[["tn", "tx", "tmean", "rr"]].isna().any().any():
             st.caption(t("city.climate_gaps"))
-        st.markdown(f"**{t('city.normals_title', ref=period(REF))}**")
+        st.markdown(f"**{t('city.normals_title', ref=period(ref))}**")
         nt = normals_with_year(ty)
         nt["month"] = [months[m - 1] if m else t("city.normals_year") for m in nt["month"]]
         nt = nt.set_index("month").rename_axis(None)[["tx", "tn", "tmean", "rr"]].rename(columns={
@@ -443,17 +452,19 @@ def page_year():
     var = f[3].segmented_control(t("year.variable"), YEAR_VARIABLES, required=True, key="year_variable",
                                  format_func=lambda v: t(f"year.{v}")) or "Maximum"
     compare = compare_select(f[2], compare_options, var == "Rainfall")
-    publish({"city": city, "year": year, "variable": var.lower(), "compare": compare if var != "Rainfall" else None})
+    ref = ref_control("year_ref")
+    publish({"city": city, "year": year, "variable": var.lower(), "compare": compare if var != "Rainfall" else None,
+             "ref": None if ref == REF else period(ref)})
     d = d_all[d_all["city"] == city]
     if var == "Rainfall":
-        _year_rain(city, year, d)
+        _year_rain(city, year, d, ref)
         source_note()
         return
     col = {"Maximum": "tx", "Minimum": "tn", "Mean": "tmean"}[var]
     variable = t(f"year.temp_{var}")          # "maximum temperature"
     months = words("fmt.months_short")
 
-    clim = doy_clim(city, col)
+    clim = doy_clim(city, col, ref)
     yr = d[d["date"].dt.year == year][["date", col]].dropna().copy()
     yr = yr[~((yr["date"].dt.month == 2) & (yr["date"].dt.day == 29))]
     yr["doy"] = day_of_year(yr["date"]).astype(int)
@@ -498,10 +509,10 @@ def page_year():
                         hovertemplate=t("year.record_hover"))
     fig.add_scatter(x=ref_dates, y=clim["p90"], mode="lines", line=dict(width=0), hoverinfo="skip", showlegend=False)
     fig.add_scatter(x=ref_dates, y=clim["p10"], mode="lines", line=dict(width=0), fill="tonexty",
-                    fillcolor="rgba(195,194,183,0.35)", name=t("common.band_80_days", first=REF[0], last=REF[1]),
+                    fillcolor="rgba(195,194,183,0.35)", name=t("common.band_80_days", first=ref[0], last=ref[1]),
                     hoverinfo="skip")
     fig.add_scatter(x=ref_dates, y=clim["mean"], mode="lines", line=dict(color=MUTED, width=1.6),
-                    name=t("common.normal_of", first=REF[0], last=REF[1]), hoverinfo="skip")
+                    name=t("common.normal_of", first=ref[0], last=ref[1]), hoverinfo="skip")
     if compare is not None:
         _compare_traces(fig, d, col, year, compare)
     fig.add_scatter(x=yr["date"], y=yr[col], mode="lines", line=dict(color=INK, width=1.6), name=str(year),
@@ -523,7 +534,7 @@ def page_year():
     month_starts = [pd.Timestamp(year=year, month=m, day=1) for m in range(1, 13)]
     fig.update_layout(yaxis_title="°C", xaxis=dict(tickvals=month_starts, ticktext=months), hovermode="closest")
     chart(fig, 520, t("year.chart_title", variable=variable.capitalize(), city=city, year=year),
-          t("year.chart_sub", first=REF[0], last=REF[1], start=START, year=year))
+          t("year.chart_sub", first=ref[0], last=ref[1], start=START, year=year))
 
     yr["month"] = yr["date"].dt.month
     mon = yr.groupby("month")["anom"].mean()
@@ -570,13 +581,13 @@ def _daily_rain(d: pd.DataFrame, year: int) -> tuple[np.ndarray, np.ndarray]:
 
 
 @st.cache_data(show_spinner=False)
-def rain_clim(city: str) -> pd.DataFrame:
+def rain_clim(city: str, ref: tuple[int, int]) -> pd.DataFrame:
     """Normal cumulative rainfall of each calendar day: mean, 10th and 90th percentiles over the complete years of
     the reference period."""
     d = table("city_daily")
     d = d[d["city"] == city]
     y = table("city_yearly")
-    valid = y[(y["city"] == city) & y["valid_rain"] & y["year"].between(*REF)]["year"]
+    valid = y[(y["city"] == city) & y["valid_rain"] & y["year"].between(*ref)]["year"]
     cum = np.array([np.cumsum(_daily_rain(d, int(v))[0]) for v in valid])
     if not len(cum):
         return pd.DataFrame(columns=["doy", "mean", "p10", "p90"])
@@ -584,10 +595,10 @@ def rain_clim(city: str) -> pd.DataFrame:
                          "p90": np.percentile(cum, 90, axis=0)})
 
 
-def _year_rain(city: str, year: int, d: pd.DataFrame) -> None:
+def _year_rain(city: str, year: int, d: pd.DataFrame, ref: tuple[int, int]) -> None:
     """Rainfall view of the year page: cumulative rainfall against the normal, daily rainfall below."""
     rain, measured = _daily_rain(d, year)
-    clim = rain_clim(city)
+    clim = rain_clim(city, ref)
     if not measured.any() or clim.empty:
         st.info(t("year.no_rain"))
         return
@@ -606,7 +617,7 @@ def _year_rain(city: str, year: int, d: pd.DataFrame) -> None:
     k[0].metric(t("year.rain_kpi_so_far" if so_far else "year.rain_kpi"), f"{num(total, 0)} mm", border=True,
                 delta=t("year.rain_delta", pct=percent(gap, 0, sign=True)) if normal_to_date else None,
                 delta_color="off", delta_arrow="up" if gap > 0 else "down" if gap < 0 else "off",
-                help=t("year.rain_help", normal=num(normal_to_date, 0), first=REF[0], last=REF[1],
+                help=t("year.rain_help", normal=num(normal_to_date, 0), first=ref[0], last=ref[1],
                        measured=int(measured[: last + 1].sum()), days=last + 1))
     k[1].metric(t("year.rainy_days", rain_day=num(TH["rain_day"], 0)), f"{rainy}", border=True)
     i_wet = int(np.argmax(rain[: last + 1]))
@@ -620,7 +631,7 @@ def _year_rain(city: str, year: int, d: pd.DataFrame) -> None:
     fig.add_scatter(x=ref_dates, y=clim["p90"], mode="lines", line=dict(width=0), hoverinfo="skip",
                     showlegend=False, row=1, col=1)
     fig.add_scatter(x=ref_dates, y=clim["p10"], mode="lines", line=dict(width=0), fill="tonexty",
-                    fillcolor="rgba(195,194,183,0.35)", name=t("common.band_80_years", first=REF[0], last=REF[1]),
+                    fillcolor="rgba(195,194,183,0.35)", name=t("common.band_80_years", first=ref[0], last=ref[1]),
                     hoverinfo="skip", row=1, col=1)
     fig.add_scatter(x=ref_dates, y=clim["mean"], mode="lines", line=dict(color=MUTED, width=1.6),
                     name=t("common.normal"), hovertemplate=t("year.rain_normal_hover"), row=1, col=1)
@@ -636,13 +647,13 @@ def _year_rain(city: str, year: int, d: pd.DataFrame) -> None:
     fig.update_yaxes(title_text=t("year.axis_day"), rangemode="tozero", row=2, col=1)
     fig.update_layout(hovermode="closest", bargap=0.1)
     chart(fig, 560, t("year.rain_title_so_far" if so_far else "year.rain_title", city=city, year=year),
-          t("year.rain_sub", first=REF[0], last=REF[1]))
+          t("year.rain_sub", first=ref[0], last=ref[1]))
 
 
 @st.cache_data(show_spinner=False)
-def doy_clim(city: str, col: str) -> pd.DataFrame:
+def doy_clim(city: str, col: str, ref: tuple[int, int]) -> pd.DataFrame:
     d = table("city_daily")
-    return doy_climatology(d[d["city"] == city], col, REF)
+    return doy_climatology(d[d["city"] == city], col, ref)
 
 
 # =============================================================================
