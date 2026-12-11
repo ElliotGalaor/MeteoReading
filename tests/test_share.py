@@ -87,3 +87,33 @@ def test_the_reference_period_defaults_to_the_current_normal_and_follows_the_lin
 def test_a_bad_reference_period_in_the_link_falls_back_to_the_default(tmp_path):
     at = ref_page(tmp_path, ref="1900-1930")
     assert not at.exception and at.markdown[0].value == "period 1991-2020"
+
+
+INTERRUPTED = f"""
+import sys
+sys.path.insert(0, {str(DASHBOARD)!r})
+import streamlit as st
+from share import publish, restore
+
+CITIES = ["Paris", "Lyon", "Brest"]
+restore("city", "city", "Paris", valid=lambda v: v in CITIES)
+if not st.session_state.get("drawn"):
+    st.session_state["drawn"] = True
+    st.session_state.pop("city")    # the first run is cut before the widget is drawn: its value is lost
+    st.stop()
+city = st.selectbox("City", CITIES, key="city")
+publish({{"city": city}})
+"""
+
+
+def test_a_link_still_applies_when_the_first_run_is_cut_before_the_widgets(tmp_path):
+    """#116: a fresh session opened on ?city=Lyon showed Paris because the link was marked as read too early."""
+    script = tmp_path / "page.py"
+    script.write_text(INTERRUPTED, encoding="utf-8")
+    at = AppTest.from_file(str(script))
+    at.query_params["city"] = "Lyon"
+    at.run()
+    assert not at.exception and not at.selectbox
+    at.run()
+    assert at.selectbox[0].value == "Lyon"
+    assert at.query_params["city"] == "Lyon"
