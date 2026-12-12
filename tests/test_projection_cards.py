@@ -38,3 +38,14 @@ def test_card_date_css_forbids_wrapping():
     src = (DASHBOARD / "projection_page.py").read_text(encoding="utf-8")
     rule = src.split(".pj-day {{")[1].split("}}")[0]
     assert "white-space: nowrap" in rule
+
+
+def test_card_keeps_numbers_with_their_units():
+    """A value never wraps away from its unit or label ("~4" / "mm", "Frost" / "15%") (#124)."""
+    import tomllib
+    for lang in ("en", "fr"):
+        data = tomllib.loads((DASHBOARD.parent / "meteo" / "locales" / f"{lang}.toml").read_text(encoding="utf-8"))
+        pred = data["pred"]
+        assert "~{mm} mm" in pred["chance"]
+        assert " {pct}" in pred["risk_frost"]
+        assert " {pct}" in pred["risk_hot"]
