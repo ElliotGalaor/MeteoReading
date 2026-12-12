@@ -43,6 +43,19 @@ def doy_climatology(daily: pd.DataFrame, col: str, ref: tuple[int, int], half_wi
     return pd.DataFrame(rows, columns=["doy", "mean", "p10", "p90"])
 
 
+def year_day_grid(daily: pd.DataFrame, col: str, clim: pd.DataFrame, first: int, last: int) -> pd.DataFrame:
+    """Gap to the normal of every day: one row per calendar day 1-365 (29 February left out), one column per year
+    `first`..`last`. Days without a measure are NaN, never 0."""
+    d = daily[["date", col]].dropna().copy()
+    d["year"] = pd.to_datetime(d["date"]).dt.year
+    d["doy"] = day_of_year(d["date"])
+    d = d[d["doy"].notna() & d["year"].between(first, last)].astype({"doy": int})
+    d = d.merge(clim[["doy", "mean"]], on="doy")
+    d["anom"] = d[col] - d["mean"]
+    grid = d.pivot_table(index="doy", columns="year", values="anom", aggfunc="first")
+    return grid.reindex(index=range(1, 366), columns=range(first, last + 1))
+
+
 # --- Records "at the time" --------------------------------------------------------------------
 def record_envelope(daily: pd.DataFrame, col: str, before_year: int) -> pd.DataFrame:
     """Highest and lowest value of `col` measured on each calendar day (month, day) in the years before

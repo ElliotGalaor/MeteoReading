@@ -24,7 +24,14 @@ from date_page import page_date
 from future_page import page_future
 from gestures import chart_gestures
 from idle import pause_when_idle
-from meteo.climatology import day_of_year, normals_with_year, record_envelope, typical_year, year_curves
+from meteo.climatology import (
+    day_of_year,
+    normals_with_year,
+    record_envelope,
+    typical_year,
+    year_curves,
+    year_day_grid,
+)
 from meteo.stats import SEASONS, city_stripes, trend
 from pivot_page import page_pivot
 from projection_page import page_projection
@@ -440,6 +447,7 @@ def page_year():
     restore("year_city", "city", "Paris", valid=lambda v: v in CITIES)
     restore("year_year", "year", 2022 if 2022 in years else years[0], parse=int, valid=lambda v: v in years)
     restore("year_variable", "variable", "Maximum", parse=str.capitalize, valid=lambda v: v in YEAR_VARIABLES)
+    restore("year_view", "view", "one", valid=lambda v: v in ("one", "all"))
     restore("year_compare", "compare", parse=lambda v: v if v == "all" else int(v),
             valid=lambda v: v == "all" or v in years)
     f = st.columns([2, 1.4, 1.6, 3])
@@ -453,11 +461,19 @@ def page_year():
                                  format_func=lambda v: t(f"year.{v}")) or "Maximum"
     compare = compare_select(f[2], compare_options, var == "Rainfall")
     ref = ref_control("year_ref")
+    view = "one"
+    if var != "Rainfall":
+        view = st.segmented_control(t("year.view"), ["one", "all"], required=True, key="year_view",
+                                    format_func=lambda v: t(f"year.view_{v}")) or "one"
     publish({"city": city, "year": year, "variable": var.lower(), "compare": compare if var != "Rainfall" else None,
-             "ref": None if ref == REF else period(ref)})
+             "ref": None if ref == REF else period(ref), "view": view if view == "all" else None})
     d = d_all[d_all["city"] == city]
     if var == "Rainfall":
         _year_rain(city, year, d, ref)
+        source_note()
+        return
+    if view == "all":
+        _year_grid(city, d, {"Maximum": "tx", "Minimum": "tn", "Mean": "tmean"}[var], var, ref, last_year)
         source_note()
         return
     col = {"Maximum": "tx", "Minimum": "tn", "Mean": "tmean"}[var]
@@ -544,6 +560,28 @@ def page_year():
     fig.update_layout(yaxis_title="°C", showlegend=False)
     chart(fig, 320, t("year.month_title"))
     source_note()
+
+
+def _year_grid(city: str, d: pd.DataFrame, col: str, var: str, ref: tuple[int, int], last_year: int) -> None:
+    """All years at once: one column per year, one row per day of the year (January on top), coloured by the gap
+    to the normal of that day (#117). Days without a measure stay blank."""
+    grid = year_day_grid(d, col, doy_clim(city, col, ref), START, last_year)
+    dates = _doy_dates(2001, grid.index)             # a non-leap year: day 1-365 are 1 Jan - 31 Dec
+    labels = np.array([f"{x.day} {words('fmt.months_short')[x.month - 1]}" for x in dates])
+    fig = go.Figure(go.Heatmap(
+        z=grid.to_numpy(), x=grid.columns, y=grid.index, customdata=np.tile(labels[:, None], (1, grid.shape[1])),
+        colorscale=DIVERGING, zmid=0, xgap=0, ygap=0, hoverongaps=False, hovertemplate=t("year.grid_hover"),
+        colorbar=dict(title="°C", thickness=10)))
+    month_starts = [int(pd.Timestamp(2001, m, 1).day_of_year) for m in range(1, 13)]
+    fig.update_layout(yaxis=dict(autorange="reversed", tickvals=month_starts, ticktext=words("fmt.months_short"),
+                                 fixedrange=True),
+                      xaxis=dict(showgrid=False, dtick=10, tickformat="d"))
+    long = grid.round(2).rename_axis(index="doy", columns="year").stack().rename("gap").reset_index()
+    long["date"] = labels[long["doy"].to_numpy() - 1]
+    csv = long.rename(columns={"year": t("chart.csv_year"), "doy": t("year.csv_day"), "gap": t("year.csv_gap")})
+    chart(fig, 620, t("year.grid_title", variable=t(f"year.temp_{var}"), city=city),
+          t("year.grid_sub", first=ref[0], last=ref[1]), data=csv[[t("chart.csv_year"), t("year.csv_day"),
+                                                                    t("year.csv_gap")]])
 
 
 def _compare_traces(fig: go.Figure, d: pd.DataFrame, col: str, year: int, compare) -> None:
