@@ -17,7 +17,7 @@ from folium.plugins import Draw
 from plotly.subplots import make_subplots
 from streamlit_folium import st_folium
 
-from meteo.departure import DARK_SLACK_H, best, best_window, plan_track, sweep, wind_aware
+from meteo.departure import DARK_SLACK_H, best, best_window, hourly, plan_track, sweep, wind_aware
 from meteo.ensemble import HEAVY_RAIN
 from meteo.ensemble import fetch as fetch_ensemble
 from meteo.ensemble import spread as ensemble_spread
@@ -693,6 +693,27 @@ def _use_departure(when: pd.Timestamp) -> None:
     st.session_state["route_hour"] = when.time().replace(second=0, microsecond=0)
 
 
+def _leave_strip(sw: pd.DataFrame, tz: str, start: pd.Timestamp) -> None:
+    """One cell per hour with its comfort and danger in words; the chosen one is outlined, a click leaves then."""
+    rows = hourly(sw, tz)
+    if len(rows) < 2:
+        return
+    by_time = {r["departure"]: r for _, r in rows.iterrows()}
+    key = f"leave_strip_{start.isoformat()}"
+
+    def label(ts: pd.Timestamp) -> str:
+        r = by_time[ts]
+        return t("route.leave_cell", time=f"{ts.tz_convert(tz):%H:%M}", comfort=num(r["comfort"], 0),
+                 danger=t(f"level.{r['danger_level']}"))
+
+    def chosen() -> None:
+        ts = st.session_state.get(key)
+        if ts is not None:
+            _use_departure(ts.tz_convert(tz))
+    st.segmented_control(t("route.leave_strip"), list(by_time), default=start if start in by_time else None,
+                         format_func=label, key=key, on_change=chosen)
+
+
 def _when_to_leave(plan, activity: str, tz: str, points: pd.DataFrame, name: str, vig: dict, scores: Assessment) -> None:
     """Danger and comfort for every departure from 05:00 to 20:00, from the forecast already fetched."""
     _, start, speed, hours_per_day = plan
@@ -738,6 +759,7 @@ def _when_to_leave(plan, activity: str, tz: str, points: pd.DataFrame, name: str
           t("route.leave_sub", window=window))
     if sw["dark_hours"].min() > DARK_SLACK_H:
         st.caption(t("route.leave_dark", hours=num(best_row["dark_hours"], 1)))
+    _leave_strip(sw, tz, start)
     same = best_row["departure"] == start
     if same:
         st.caption(t("route.leave_same"))
