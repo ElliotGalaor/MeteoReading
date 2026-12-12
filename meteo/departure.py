@@ -112,6 +112,12 @@ def best(sw: pd.DataFrame) -> pd.Series | None:
     return sw.sort_values(["danger", "comfort", "departure"], ascending=[True, False, True]).iloc[0]
 
 
+def hourly(sw: pd.DataFrame, tz: str) -> pd.DataFrame:
+    """The departures that fall on the hour, for the strip under the best time: one cell per hour, in time order."""
+    local = sw["departure"].dt.tz_convert(tz)
+    return sw[local.dt.minute == 0].sort_values("departure").reset_index(drop=True)
+
+
 def best_window(sw: pd.DataFrame, pick: pd.Series, margin: int = 5) -> tuple[pd.Timestamp, pd.Timestamp]:
     """The run of departures around the best one that stay as good (comfort within `margin` points, same danger
     level, no more darkness)."""
