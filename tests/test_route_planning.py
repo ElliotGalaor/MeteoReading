@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 
 from meteo.climate_ahead import LEVEL_NOW, nearest_region, patterns_from_daily, project_city, shifted
-from meteo.departure import best, best_window, read_plan, sweep, wind_aware
+from meteo.departure import best, best_window, hourly, read_plan, sweep, wind_aware
 from meteo.ensemble import spread
 from meteo.gps import build_track, sample_points, with_times
 from meteo.route_scores import OZONE_INFO, assess
@@ -265,3 +265,11 @@ def test_sample_points_remember_their_track_rows():
     s = sample_points(with_times(t, pd.Series(pd.date_range("2026-11-15", periods=len(t.points), freq="min",
                                                             tz="UTC"))))
     assert (t.points["dist_km"].to_numpy()[s["track_idx"]] == s["dist_km"].to_numpy()).all()
+
+
+def test_the_strip_keeps_one_cell_per_hour_in_time_order():
+    starts = pd.date_range("2026-11-15 05:00", periods=7, freq="30min", tz="Europe/Paris")[::-1]
+    sw = pd.DataFrame({"departure": starts, "comfort": range(7)})
+    cells = hourly(sw, "Europe/Paris")
+    assert [f"{d:%H:%M}" for d in cells["departure"]] == ["05:00", "06:00", "07:00", "08:00"]
+    assert hourly(sw.iloc[0:0], "Europe/Paris").empty
