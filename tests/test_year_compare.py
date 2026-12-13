@@ -10,10 +10,10 @@ PAGE = f"""
 import sys
 sys.path.insert(0, {str(DASHBOARD)!r})
 import streamlit as st
-from year_compare import compare_select
+from year_compare import NO_COMPARISON, compare_select
 
 var = st.segmented_control("Variable", ["Maximum", "Rainfall"], key="v", default="Maximum")
-compare_select(st.columns(2)[0], [None, "all", 2021], var == "Rainfall")
+compare_select(st.columns(2)[0], [NO_COMPARISON, "all", 2021], var == "Rainfall")
 """
 
 
@@ -39,3 +39,10 @@ def test_the_select_is_disabled_for_rainfall_and_keeps_its_choice(tmp_path):
     box = at.selectbox(key="year_compare")
     assert box.disabled is True
     assert box.value == "all"
+
+
+def test_nothing_chosen_is_a_real_option_not_the_streamlit_placeholder(tmp_path):
+    at = page(tmp_path, "Maximum")
+    box = at.selectbox(key="year_compare")
+    assert box.index == 0                       # "None" is selected, so no "Choose an option" placeholder
+    assert box.options[0] == "None"
