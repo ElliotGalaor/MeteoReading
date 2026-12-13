@@ -77,6 +77,17 @@ def test_records_between_finds_hot_and_cold_records_in_a_window():
     assert records_between(d, "1955-06-01", "1955-06-30", 1951).empty   # inside the first 10 years: warm-up
 
 
+def test_records_between_leaves_out_a_day_that_only_ties_the_record():
+    d = daily(range(1951, 1981))
+    old = d.loc[d["date"] == "1970-06-10", "tx"].iloc[0]
+    d.loc[d["date"] == "1980-06-10", "tx"] = max(old, 99.0)      # 1970 holds 99, 1980 only equals it
+    d.loc[d["date"] == "1970-06-10", "tx"] = max(old, 99.0)
+    d.loc[d["date"] == "1980-06-12", "tx"] = 120.0               # a real record
+    r = records_between(d, "1980-06-01", "1980-06-30", 1951)
+    hot = set(r.loc[r["kind"] == "hot", "date"])
+    assert pd.Timestamp("1980-06-10") not in hot and pd.Timestamp("1980-06-12") in hot
+
+
 def test_mean_series_corrects_for_cities_not_measured_yet():
     a, b = daily(city="A", mean=10, seed=1), daily(city="B", mean=20, seed=2)
     b.loc[b["date"] == b["date"].max(), "tmean"] = np.nan     # B has not published its last day

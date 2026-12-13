@@ -106,7 +106,7 @@ def records_set(daily: pd.DataFrame, col: str, year: int, high: bool = True) -> 
 
 def records_between(daily: pd.DataFrame, start, end, start_year: int, warmup_years: int = 10) -> pd.DataFrame:
     """Daily records set between `start` and `end` in every city: highest TX or lowest TN of their calendar day
-    since `start_year`. The first `warmup_years` only set the records, as on the extremes page (Meehl, 2009).
+    since `start_year`, strictly beaten (a day that only equals the old record is left out). The first `warmup_years` only set the records, as on the extremes page (Meehl, 2009).
     Columns: city, date, kind ("hot" or "cold"), value, previous, previous_year."""
     start, end = pd.Timestamp(start), pd.Timestamp(end)
     d = daily[pd.to_datetime(daily["date"]).dt.year >= start_year]
@@ -117,7 +117,7 @@ def records_between(daily: pd.DataFrame, start, end, start_year: int, warmup_yea
         for city, c in d.groupby("city"):
             for col, high, kind in (("tx", True, "hot"), ("tn", False, "cold")):
                 r = records_set(c, col, year, high)
-                r = r[(r["date"] >= start) & (r["date"] <= end)]
+                r = r[(r["date"] >= start) & (r["date"] <= end) & (r["value"] != r["previous"])]   # a tie is no record
                 rows += [{"city": city, "kind": kind, **row} for row in r.to_dict("records")]
     out = pd.DataFrame(rows, columns=["city", "kind", "date", "value", "previous", "previous_year"])
     return out.sort_values(["date", "city"]).reset_index(drop=True)
