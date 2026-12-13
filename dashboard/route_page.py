@@ -118,6 +118,10 @@ TIMEZONES = ["Europe/Paris", "UTC", "Europe/London", "Europe/Madrid", "Europe/Ro
 MAX_UPLOAD_MB = 20   # checked here, under the server's limit (.streamlit/config.toml), to say why a file is refused
 
 
+# Activity, speed, time zone: the zone names ("Europe/Paris") are the longest values, so that select gets most room (#129)
+PLAN_COLUMNS = [1.1, 0.9, 1.6]
+
+
 @st.cache_data(show_spinner=False)
 def _parse(data: bytes, filename: str) -> list[tuple[pd.DataFrame, str, str | None, bool]]:
     """The tracks of a file: (points, name, why its timestamps are not used, points out of order)."""
@@ -444,7 +448,7 @@ def page_route():
             day = c1.date_input(t("route.departure_date"), max_value=today + timedelta(days=FORECAST_FUTURE_DAYS),
                                 key="route_day", format="DD/MM/YYYY", help=t("route.departure_date_help"))
             hour = c2.time_input(t("route.departure_time"), step=900, key="route_hour")
-            c3, c4, c5 = st.columns([1.2, 1, 1.2])
+            c3, c4, c5 = st.columns(PLAN_COLUMNS)
             activity = c3.selectbox(t("seasons.activity"), options, index=options.index(guessed),
                                     key=f"route_activity_plan_{abs(hash(track.name))}",
                                     format_func=lambda a: t(f"activity.{a}"), help=t("route.activity_help_plan"))

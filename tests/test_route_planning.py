@@ -273,3 +273,10 @@ def test_the_strip_keeps_one_cell_per_hour_in_time_order():
     cells = hourly(sw, "Europe/Paris")
     assert [f"{d:%H:%M}" for d in cells["departure"]] == ["05:00", "06:00", "07:00", "08:00"]
     assert hourly(sw.iloc[0:0], "Europe/Paris").empty
+
+
+def test_the_time_zone_select_gets_the_widest_column():
+    """#129: "Europe/Paris" was cut to "Europe/Par" in a column as narrow as the activity select."""
+    from route_page import PLAN_COLUMNS
+    activity, speed, zone = PLAN_COLUMNS
+    assert zone >= 1.4 * activity and zone >= 1.4 * speed
