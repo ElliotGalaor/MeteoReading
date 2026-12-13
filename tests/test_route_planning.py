@@ -280,3 +280,10 @@ def test_the_time_zone_select_gets_the_widest_column():
     from route_page import PLAN_COLUMNS
     activity, speed, zone = PLAN_COLUMNS
     assert zone >= 1.4 * activity and zone >= 1.4 * speed
+
+
+def test_the_speed_input_is_wider_than_the_activity_select():
+    """#138: "Speed on the flat (km/h)" wrapped on three lines in a 78 px column and the input dropped below."""
+    from route_page import PLAN_COLUMNS
+    activity, speed, _ = PLAN_COLUMNS
+    assert speed > activity
