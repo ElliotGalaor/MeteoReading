@@ -49,3 +49,30 @@ def test_card_keeps_numbers_with_their_units():
         assert "~{mm} mm" in pred["chance"]
         assert " {pct}" in pred["risk_frost"]
         assert " {pct}" in pred["risk_hot"]
+
+
+def test_reliability_falls_with_the_lead_and_has_words(monkeypatch):
+    """Each day shows a reliability level, lower when less of today's gap is kept (#125)."""
+    monkeypatch.setattr(projection_page, "t", lambda key, **kw: key)
+    levels = [projection_page._reliability(pd.Series({"tx_kept": k})) for k in (0.9, 0.3, 0.05, -0.1)]
+    assert [x.split()[-1] for x in levels] == ["pred.reliability_reliable", "pred.reliability_fair",
+                                               "pred.reliability_loose", "pred.reliability_loose"]
+    assert all(x.startswith(":material/") for x in levels)
+
+
+def test_card_and_phone_line_show_reliability(monkeypatch):
+    cap = _Capture()
+    monkeypatch.setattr(projection_page, "st", cap)
+    day = _day()
+    day["tx_kept"] = 0.9
+    projection_page._card(day, pd.Timestamp("2026-12-08"))
+    assert any("Reliable" in h for h in cap.html)
+
+
+def test_reliability_words_in_both_languages():
+    import tomllib
+    for lang in ("en", "fr"):
+        data = tomllib.loads((DASHBOARD.parent / "meteo" / "locales" / f"{lang}.toml").read_text(encoding="utf-8"))
+        pred = data["pred"]
+        assert all(pred[f"reliability_{k}"] for k in ("reliable", "fair", "loose"))
+        assert "{high}" in pred["how"] and "{fair}" in pred["how"] and pred["col_kept"]

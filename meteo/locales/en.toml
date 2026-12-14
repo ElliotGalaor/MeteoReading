@@ -619,6 +619,9 @@ warning = "**A projection, not a forecast.** These values come from the past alo
 rain_likely = "Rain likely"
 rain_possible = "Rain possible"
 rain_unlikely = "Rain unlikely"
+reliability_reliable = "Reliable"
+reliability_fair = "Fair"
+reliability_loose = "Loose"
 today = "today"
 tomorrow = "tomorrow"
 risk_frost = ":material/ac_unit: Frost\u00a0{pct}"
@@ -676,6 +679,7 @@ col_rain = "Rain"
 col_rain_usual = "Rain, usual"
 col_rain_mm = "Amount if rain"
 col_frost = "Frost"
+col_kept = "Gap kept (max)"
 past_many = ", including the {n} already past"
 past_yesterday = ", including yesterday"
 last_measurement = "Last measurement: {date}. Météo-France publishes its data a few days late and this site reloads it every day: every day after it is projected{past}."
@@ -690,6 +694,7 @@ how = '''
   measured day, over the days of the same season (±45 days) in those {years} years. In {city} at this time of year,
   {kept1} of the gap on the maximum temperature is still there the next day, {kept3} after three days and {kept7}
   after a week.
+- **Reliability**: each day is marked *Reliable* when at least {high} of the gap on the maximum temperature is still there at that lead, *Fair* from {fair}, *Loose* below. It says how much of today's situation the day still carries, not the chance of being right.
 - **Range**: the 10th to 90th percentiles of that regression's errors in the past.
 - **Rain**: among the days of the same season that were rainy (or dry) like the last measured day, the share
   followed by a rainy day that many days later; the amount is the median of the rainy days at that time of year.

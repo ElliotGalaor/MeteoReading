@@ -622,6 +622,9 @@ warning = "**Une projection, pas une prévision.** Ces valeurs viennent du pass�
 rain_likely = "Pluie probable"
 rain_possible = "Pluie possible"
 rain_unlikely = "Pluie peu probable"
+reliability_reliable = "Fiable"
+reliability_fair = "Moyen"
+reliability_loose = "Incertain"
 today = "aujourd’hui"
 tomorrow = "demain"
 risk_frost = ":material/ac_unit: Gel\u00a0{pct}"
@@ -679,6 +682,7 @@ col_rain = "Pluie"
 col_rain_usual = "Pluie, habituel"
 col_rain_mm = "Quantité s’il pleut"
 col_frost = "Gel"
+col_kept = "Écart conservé (max)"
 past_many = ", dont les {n} déjà passés"
 past_yesterday = ", dont hier"
 last_measurement = "Dernière mesure : {date}. Météo-France publie ses données avec quelques jours de retard et ce site les recharge chaque jour : chaque jour suivant est projeté{past}."
@@ -693,6 +697,7 @@ how = '''
   du dernier jour mesuré, sur les jours de la même saison (±45 jours) de ces {years} années. À {city} à cette époque
   de l’année, {kept1} de l’écart sur la température maximale est encore là le lendemain, {kept3} au bout de trois
   jours et {kept7} au bout d’une semaine.
+- **Fiabilité** : chaque jour est *Fiable* quand au moins {high} de l’écart sur la température maximale est encore là à cette échéance, *Moyen* à partir de {fair}, *Incertain* en dessous. Cela dit ce que le jour garde de la situation d’aujourd’hui, pas la probabilité d’avoir raison.
 - **Fourchette** : du 10e au 90e centile des erreurs passées de cette régression.
 - **Pluie** : parmi les jours de la même saison pluvieux (ou secs) comme le dernier jour mesuré, la part suivie d’un
   jour de pluie autant de jours plus tard ; la quantité est la médiane des jours de pluie à cette époque de l’année.

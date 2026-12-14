@@ -39,6 +39,11 @@ DAYS = 7                       # days of the bulletin, today included
 CARDS_PX = 880                 # main column width from which the bulletin is a row of cards, not a line per day
 MAX, MIN = SERIES[1], SERIES[0]  # orange for the maximum, blue for the minimum (fixed, whatever the city)
 SHOWN_RISK = 0.10              # frost and hot-day chances are shown from 10%
+# Reliability of a day, from the share of today's gap to normal still there at that lead (`tx_kept`): from the
+# given share up. Explained in the "How it is computed" text (pred.how), whose figures follow these.
+RELIABILITY = ((0.5, "reliable", ":material/signal_cellular_alt:"),
+               (0.2, "fair", ":material/signal_cellular_alt_2_bar:"),
+               (0.0, "loose", ":material/signal_cellular_alt_1_bar:"))
 
 
 @st.cache_data(show_spinner=False, ttl=3600)
@@ -60,6 +65,14 @@ def _rain_words(p: float) -> tuple[str, str]:
     if p >= 0.3:
         return ":material/cloud:", t("pred.rain_possible")
     return ":material/partly_cloudy_day:", t("pred.rain_unlikely")
+
+
+def _reliability(day: pd.Series) -> str:
+    """Icon and words of how much the day can be trusted (words as well as the icon: never colour alone)."""
+    kept = day.get("tx_kept", 0.0)
+    kept = 0.0 if pd.isna(kept) else float(kept)
+    _, level, icon = next(r for r in RELIABILITY if kept >= r[0] or r[0] == 0.0)
+    return f"{icon} {t(f'pred.reliability_{level}')}"
 
 
 def _when(day: pd.Series, today: pd.Timestamp) -> str:
@@ -85,6 +98,7 @@ def _card(day: pd.Series, today: pd.Timestamp) -> None:
                 unsafe_allow_html=True)
     icon, words = _rain_words(day["p_rain"])
     st.markdown(f"{icon} {words}  \n:gray[{t('pred.chance', pct=pct(day['p_rain']), mm=num(day['rain_mm'], 0))}]")
+    st.markdown(f":gray[{_reliability(day)}]")
     if risks := _risks(day):
         st.markdown("  \n".join(risks))
 
@@ -96,6 +110,7 @@ def _compact(bulletin: pd.DataFrame, today: pd.Timestamp) -> None:
         icon, words = _rain_words(day["p_rain"])
         lines.append(f"**{fmt_date(day['date'], 'weekday')}** :gray[{_when(day, today)}]  \n"
                      f"**{num(day['tx'], 0)}°** / {num(day['tn'], 0)}° · {icon} {words}, {pct(day['p_rain'])}"
+                     f" · {_reliability(day)}"
                      + "".join(f" · {r}" for r in _risks(day)))
     with st.container(border=True):
         st.markdown("\n\n".join(lines))
@@ -202,16 +217,18 @@ def _table(p: Projection) -> None:
     days = p.days.copy()
     for c in ("p_rain", "p_rain_normal", "p_frost", "p_hot"):
         days[c] *= 100
+    days["tx_kept"] = days["tx_kept"].clip(lower=0) * 100
     cols = ["date", "tx", "tx_low", "tx_high", "tn", "tn_low", "tn_high", "p_rain", "p_rain_normal", "rain_mm",
-            "p_frost", "p_hot"]
+            "p_frost", "p_hot", "tx_kept"]
     share = number(0, "%" if t("fmt.decimal") == "." else " %")
     formats = {"date": date_text("weekday"), "rain_mm": number(0, "mm"), "p_rain": share, "p_rain_normal": share,
-               "p_frost": share, "p_hot": share, **{c: number(1, "°C") for c in cols[1:7]}}
+               "p_frost": share, "p_hot": share, "tx_kept": share, **{c: number(1, "°C") for c in cols[1:7]}}
     st.dataframe(styled(days[cols], formats), hide_index=True, column_config={
         "date": t("pred.col_day"), "tx": t("pred.col_max"), "tx_low": t("pred.col_max_low"),
         "tx_high": t("pred.col_max_high"), "tn": t("pred.col_min"), "tn_low": t("pred.col_min_low"),
         "tn_high": t("pred.col_min_high"), "p_rain": t("pred.col_rain"), "p_rain_normal": t("pred.col_rain_usual"),
-        "rain_mm": t("pred.col_rain_mm"), "p_frost": t("pred.col_frost"), "p_hot": f"≥ {TH['hot_day']} °C"})
+        "rain_mm": t("pred.col_rain_mm"), "p_frost": t("pred.col_frost"), "p_hot": f"≥ {TH['hot_day']} °C",
+        "tx_kept": t("pred.col_kept")})
 
 
 def page_projection():
@@ -253,5 +270,6 @@ def page_projection():
         _table(p)
         st.caption(t("pred.values_caption"))
     with st.expander(t("pred.how_title")):
-        st.markdown(t("pred.how", years=YEARS, city=city, kept1=_kept(p, 1), kept3=_kept(p, 3), kept7=_kept(p, 7)))
+        st.markdown(t("pred.how", years=YEARS, city=city, kept1=_kept(p, 1), kept3=_kept(p, 3), kept7=_kept(p, 7),
+                            high=pct(RELIABILITY[0][0]), fair=pct(RELIABILITY[1][0])))
     source_note()
