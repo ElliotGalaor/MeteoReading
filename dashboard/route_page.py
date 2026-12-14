@@ -119,7 +119,7 @@ MAX_UPLOAD_MB = 20   # checked here, under the server's limit (.streamlit/config
 
 
 # Activity, speed, time zone: the zone names ("Europe/Paris") are the longest values, so that select gets most room (#129)
-PLAN_COLUMNS = [1.1, 0.9, 1.6]
+PLAN_COLUMNS = [1.0, 1.1, 1.6]
 
 
 @st.cache_data(show_spinner=False)
