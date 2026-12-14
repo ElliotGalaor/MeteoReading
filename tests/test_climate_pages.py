@@ -20,7 +20,7 @@ from meteo.episodes import day_in_context, detect, dry_spells, rank_text
 from meteo.pivot import datasets
 from meteo.route_scores import PROFILES, WIND_COMFORT_KMH
 from meteo.seasons import best_weeks, comfortable, season, shift_days
-from meteo.wind import gust_records, storm_trends, storm_years
+from meteo.wind import gust_records, storm_series, storm_trends, storm_years
 
 TH = {"hot_day": 30, "very_hot_day": 35, "tropical_night": 20, "frost_day": 0, "rain_day": 1, "heavy_rain": 20,
       "heatwave_min_days": 3}
@@ -237,3 +237,10 @@ def test_year_curves_share_the_calendar_of_the_chosen_year():
     day = c[c["date"] == "2001-07-15"].set_index("year")["value"]
     assert day[2003] == d[d["date"] == "2003-07-15"]["tx"].iloc[0]
     assert year_curves(d, "tx", [1900], 2001).empty
+
+
+def test_storm_series_lists_the_valid_years_of_each_city_oldest_first():
+    """The small trend line of the wind table: one list per city, years with too little coverage left out (#126)."""
+    years = pd.DataFrame({"city": ["A", "A", "A", "B"], "year": [2002, 2000, 2001, 2000],
+                          "storm_days": [3, 1, 9, 5], "valid": [True, True, False, True]})
+    assert storm_series(years) == {"A": [1.0, 3.0], "B": [5.0]}

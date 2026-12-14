@@ -530,6 +530,8 @@ trend_title = "**Les tempêtes sont-elles plus fréquentes ?** Tendance des jour
 trend_value = "{slope} j/an par décennie"
 col_days = "Jours de tempête/an"
 col_trend = "Tendance"
+col_line = "Par an"
+col_line_help = "Jours de tempête par an, une ligne par ville : même échelle sur chaque ligne"
 col_test_help = "Significative = régression et Mann-Kendall tous deux à p < 0,05"
 col_from = "Depuis"
 col_years = "Années"
