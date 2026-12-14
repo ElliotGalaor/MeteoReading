@@ -6,7 +6,16 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from meteo.i18n import fmt_date, plural
-from meteo.wind import MIN_COVERAGE, MIN_YEARS, MS_TO_KMH, STORM_KMH, gust_records, storm_trends, storm_years
+from meteo.wind import (
+    MIN_COVERAGE,
+    MIN_YEARS,
+    MS_TO_KMH,
+    STORM_KMH,
+    gust_records,
+    storm_series,
+    storm_trends,
+    storm_years,
+)
 from ui import (
     END,
     HEAT,
@@ -14,6 +23,7 @@ from ui import (
     chart,
     date_text,
     is_dark,
+    is_narrow,
     listing,
     num,
     number,
@@ -80,9 +90,17 @@ def wind_panel() -> None:
                        for s in tr["slope"]]
         tr["test"] = [f"{pvalue(p)} · {t('common.significant') if sig else t('common.not_significant')}"
                       if np.isfinite(p) else "" for p, sig in zip(tr["mk_p_value"], tr["significant"], strict=True)]
-        view = tr[["city", "mean_days", "trend", "test", "first_year", "n_years"]]
+        series = storm_series(y[y["year"].between(START, END)])
+        tr["line"] = tr["city"].map(series)
+        columns = ["city", "mean_days", "line", "trend", "test", "first_year", "n_years"]
+        if is_narrow():
+            columns.remove("line")                    # the table stays readable on a phone
+        view = tr[columns]
+        top = max((max(v) for v in series.values()), default=1.0)
         st.dataframe(styled(view, {"mean_days": number(1)}), hide_index=True, height=400,
                      column_config={"city": t("common.city"), "mean_days": t("wind.col_days"),
+                                    "line": st.column_config.LineChartColumn(t("wind.col_line"), y_min=0, y_max=top,
+                                                                             help=t("wind.col_line_help")),
                                     "trend": t("wind.col_trend"), "test": st.column_config.TextColumn(
                                         "Mann-Kendall", help=t("wind.col_test_help")),
                                     "first_year": st.column_config.NumberColumn(t("wind.col_from"), format="%d"),

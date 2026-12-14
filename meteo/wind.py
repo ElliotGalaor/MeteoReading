@@ -45,6 +45,12 @@ def storm_trends(years: pd.DataFrame) -> pd.DataFrame:
                                        "significant"])
 
 
+def storm_series(years: pd.DataFrame) -> dict[str, list[float]]:
+    """Storm days of each valid year, oldest first, per city: the values of the small trend line of each table row."""
+    ok = years[years["valid"]].sort_values("year")
+    return {city: [float(v) for v in g["storm_days"]] for city, g in ok.groupby("city")}
+
+
 def gust_records(daily: pd.DataFrame, per_city: int = 1) -> pd.DataFrame:
     """The strongest gusts of each city (km/h), strongest first. Columns: city, date, gust_kmh."""
     d = daily.dropna(subset=["fxi"])
