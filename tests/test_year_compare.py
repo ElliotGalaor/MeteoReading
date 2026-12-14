@@ -13,7 +13,8 @@ import streamlit as st
 from year_compare import NO_COMPARISON, compare_select
 
 var = st.segmented_control("Variable", ["Maximum", "Rainfall"], key="v", default="Maximum")
-compare_select(st.columns(2)[0], [NO_COMPARISON, "all", 2021], var == "Rainfall")
+compare_select(st.columns(2)[0], [NO_COMPARISON, "all", 2021], var == "Rainfall",
+               st.session_state.get("view") == "all")
 """
 
 
@@ -46,3 +47,14 @@ def test_nothing_chosen_is_a_real_option_not_the_streamlit_placeholder(tmp_path)
     box = at.selectbox(key="year_compare")
     assert box.index == 0                       # "None" is selected, so no "Choose an option" placeholder
     assert box.options[0] == "None"
+
+
+def test_the_select_is_disabled_in_the_all_years_view_and_says_why(tmp_path):
+    at = page(tmp_path, "Maximum")
+    at.selectbox(key="year_compare").select("all").run()
+    at.session_state["view"] = "all"
+    at.run()
+    box = at.selectbox(key="year_compare")
+    assert box.disabled is True
+    assert box.value == "all"
+    assert box.help == "Only available in the One year view"

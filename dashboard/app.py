@@ -459,13 +459,14 @@ def page_year():
         st.session_state["year_compare"] = NO_COMPARISON            # the year chosen above can not be compared with itself
     var = f[3].segmented_control(t("year.variable"), YEAR_VARIABLES, required=True, key="year_variable",
                                  format_func=lambda v: t(f"year.{v}")) or "Maximum"
-    compare = compare_select(f[2], compare_options, var == "Rainfall")
+    all_years = var != "Rainfall" and st.session_state.get("year_view") == "all"   # the view control comes below
+    compare = compare_select(f[2], compare_options, var == "Rainfall", all_years)
     ref = ref_control("year_ref")
     view = "one"
     if var != "Rainfall":
         view = st.segmented_control(t("year.view"), ["one", "all"], required=True, key="year_view",
                                     format_func=lambda v: t(f"year.view_{v}")) or "one"
-    publish({"city": city, "year": year, "variable": var.lower(), "compare": compare if var != "Rainfall" else None,
+    publish({"city": city, "year": year, "variable": var.lower(), "compare": None if var == "Rainfall" or view == "all" else compare,
              "ref": None if ref == REF else period(ref), "view": view if view == "all" else None})
     d = d_all[d_all["city"] == city]
     if var == "Rainfall":
