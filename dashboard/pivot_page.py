@@ -207,7 +207,7 @@ def page_pivot():
                  ms=num(result.elapsed * 1000, 0)))
     if "decade" in picked and agg in ("Count", "Sum") and years:
         lo, hi = years
-        partial = [t("pivot.partial_decade", decade=d, n=min(hi, d + 9) - max(lo, d) + 1)
+        partial = [t("pivot.partial_decade", decade=d, years=plural("pivot.n_years", min(hi, d + 9) - max(lo, d) + 1))
                    for d in sorted({lo // 10 * 10, hi // 10 * 10}) if max(lo, d) > d or min(hi, d + 9) < d + 9]
         if partial:
             st.caption(t("pivot.partial", decades=listing(partial)))
