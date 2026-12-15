@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 from matplotlib.colors import LinearSegmentedColormap
 
+import language
 from meteo.pivot import TOTAL, Measure, PivotResult, PivotSpec, datasets, filter_values, run_pivot, year_range
 from share import from_link, publish, restore
 from ui import (
@@ -136,8 +137,10 @@ def page_pivot():
     c1, c2, c3, c4 = st.columns([1.6, 1.1, 1.6, 1])
     # Defaults go through the session state, which the examples also write to (not through default= / index=)
     st.session_state.setdefault(f"pv_rows_{ds_key}", [next(iter(dims))])
+    language.restore_after_switch(f"pv_rows_{ds_key}")
     rows = c1.multiselect(t("pivot.rows"), list(dims), max_selections=2, key=f"pv_rows_{ds_key}",
                           format_func=lambda k: dims[k].label, help=t("pivot.rows_help"))
+    language.remember(f"pv_rows_{ds_key}", rows)
     col_options = [NONE] + [k for k in dims if k not in rows]
     column = c2.selectbox(t("pivot.columns"), col_options, key=f"pv_col_{ds_key}",
                           format_func=lambda k: t("pivot.none") if k == NONE else dims[k].label)
@@ -155,8 +158,10 @@ def page_pivot():
     for col, key in zip(f_cols, filterable, strict=False):
         restore(f"pv_f_{ds_key}_{key}", f"f_{key}", multi=True,
                 valid=lambda v, k=key: set(v) <= set(_filter_values(ds_key, k)))
+        language.restore_after_switch(f"pv_f_{ds_key}_{key}")
         chosen = col.multiselect(t("pivot.filter", dim=dims[key].label), _filter_values(ds_key, key),
                                  key=f"pv_f_{ds_key}_{key}", placeholder=t("pivot.all"))
+        language.remember(f"pv_f_{ds_key}_{key}", chosen)
         if chosen:
             filters[key] = tuple(chosen)
     years = None
