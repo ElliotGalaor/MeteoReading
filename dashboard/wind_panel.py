@@ -47,6 +47,18 @@ def _records():
     return gust_records(table("city_daily"))
 
 
+def trend_columns(top: float) -> dict:
+    """Columns of the storm-day trend table; the long text columns get room and the small numbers stay small (#146)."""
+    return {"city": st.column_config.TextColumn(t("common.city"), width="medium"),
+            "mean_days": st.column_config.NumberColumn(t("wind.col_days"), width="small"),
+            "line": st.column_config.LineChartColumn(t("wind.col_line"), y_min=0, y_max=top, width="small",
+                                                     help=t("wind.col_line_help")),
+            "trend": st.column_config.TextColumn(t("wind.col_trend"), width="medium"),
+            "test": st.column_config.TextColumn("Mann-Kendall", width="medium", help=t("wind.col_test_help")),
+            "first_year": st.column_config.NumberColumn(t("wind.col_from"), format="%d", width="small"),
+            "n_years": st.column_config.NumberColumn(t("wind.col_years"), format="%d", width="small")}
+
+
 def wind_panel() -> None:
     st.subheader(t("wind.title"))
     y = _years()
@@ -82,40 +94,31 @@ def wind_panel() -> None:
           margin=dict(l=120, t=40))
 
     tr = storm_trends(y[y["year"].between(START, END)])
-    left, right = st.columns([1.15, 1], gap="large")
-    with left:
-        st.markdown(t("wind.trend_title"))
-        tr = tr.sort_values("mean_days", ascending=False)
-        tr["trend"] = [t("wind.trend_value", slope=signed(s, 2)) if np.isfinite(s) else t("common.too_few_years")
-                       for s in tr["slope"]]
-        tr["test"] = [f"{pvalue(p)} · {t('common.significant') if sig else t('common.not_significant')}"
-                      if np.isfinite(p) else "" for p, sig in zip(tr["mk_p_value"], tr["significant"], strict=True)]
-        series = storm_series(y[y["year"].between(START, END)])
-        tr["line"] = tr["city"].map(series)
-        columns = ["city", "mean_days", "line", "trend", "test", "first_year", "n_years"]
-        if is_narrow():
-            columns.remove("line")                    # the table stays readable on a phone
-        view = tr[columns]
-        top = max((max(v) for v in series.values()), default=1.0)
-        st.dataframe(styled(view, {"mean_days": number(1)}), hide_index=True, height=400,
-                     column_config={"city": t("common.city"), "mean_days": t("wind.col_days"),
-                                    "line": st.column_config.LineChartColumn(t("wind.col_line"), y_min=0, y_max=top,
-                                                                             help=t("wind.col_line_help")),
-                                    "trend": t("wind.col_trend"), "test": st.column_config.TextColumn(
-                                        "Mann-Kendall", help=t("wind.col_test_help")),
-                                    "first_year": st.column_config.NumberColumn(t("wind.col_from"), format="%d"),
-                                    "n_years": st.column_config.NumberColumn(t("wind.col_years"), format="%d")})
-        n_up = int(((tr["slope"] > 0) & tr["significant"]).sum())
-        n_down = int(((tr["slope"] < 0) & tr["significant"]).sum())
-        st.caption(t("wind.trend_caption", up=n_up, down=n_down, coverage=pct(MIN_COVERAGE), years=MIN_YEARS))
-    with right:
-        st.markdown(t("wind.records_title"))
-        rec = _records()
-        st.dataframe(styled(rec, {"date": date_text(), "gust_kmh": number(0, "km/h")}), hide_index=True, height=400,
-                     column_config={"city": t("common.city"), "date": t("common.date"), "gust_kmh": t("wind.col_gust")})
-        left_out = rejected_values()
-        left_out = left_out[(left_out["variable"] == "fxi") & left_out["city"].notna()]
-        if len(left_out):
-            items = [t("wind.left_out_item", city=v["city"], kmh=num(v["value"] * MS_TO_KMH, 0),
-                       date=fmt_date(v["date"], "short")) for _, v in left_out.iterrows()]
-            st.caption(plural("wind.records_left_out", len(items), items=listing(items), page=t("app.nav_quality")))
+    st.markdown(t("wind.trend_title"))
+    tr = tr.sort_values("mean_days", ascending=False)
+    tr["trend"] = [t("wind.trend_value", slope=signed(s, 2)) if np.isfinite(s) else t("common.too_few_years")
+                   for s in tr["slope"]]
+    tr["test"] = [f"{pvalue(p)} · {t('common.significant') if sig else t('common.not_significant')}"
+                  if np.isfinite(p) else "" for p, sig in zip(tr["mk_p_value"], tr["significant"], strict=True)]
+    series = storm_series(y[y["year"].between(START, END)])
+    tr["line"] = tr["city"].map(series)
+    columns = ["city", "mean_days", "line", "trend", "test", "first_year", "n_years"]
+    if is_narrow():
+        columns.remove("line")                    # the table stays readable on a phone
+    view = tr[columns]
+    top = max((max(v) for v in series.values()), default=1.0)
+    st.dataframe(styled(view, {"mean_days": number(1)}), hide_index=True, height=400,
+                 column_config=trend_columns(top))
+    n_up = int(((tr["slope"] > 0) & tr["significant"]).sum())
+    n_down = int(((tr["slope"] < 0) & tr["significant"]).sum())
+    st.caption(t("wind.trend_caption", up=n_up, down=n_down, coverage=pct(MIN_COVERAGE), years=MIN_YEARS))
+    st.markdown(t("wind.records_title"))
+    rec = _records()
+    st.dataframe(styled(rec, {"date": date_text(), "gust_kmh": number(0, "km/h")}), hide_index=True, height=400,
+                 column_config={"city": t("common.city"), "date": t("common.date"), "gust_kmh": t("wind.col_gust")})
+    left_out = rejected_values()
+    left_out = left_out[(left_out["variable"] == "fxi") & left_out["city"].notna()]
+    if len(left_out):
+        items = [t("wind.left_out_item", city=v["city"], kmh=num(v["value"] * MS_TO_KMH, 0),
+                   date=fmt_date(v["date"], "short")) for _, v in left_out.iterrows()]
+        st.caption(plural("wind.records_left_out", len(items), items=listing(items), page=t("app.nav_quality")))

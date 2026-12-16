@@ -244,3 +244,16 @@ def test_storm_series_lists_the_valid_years_of_each_city_oldest_first():
     years = pd.DataFrame({"city": ["A", "A", "A", "B"], "year": [2002, 2000, 2001, 2000],
                           "storm_days": [3, 1, 9, 5], "valid": [True, True, False, True]})
     assert storm_series(years) == {"A": [1.0, 3.0], "B": [5.0]}
+
+
+def test_storm_trend_table_gives_room_to_text_and_keeps_numbers_small():
+    """The trend text and the Mann-Kendall column are wide enough to read; the numbers stay narrow (#146)."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dashboard"))
+    from wind_panel import trend_columns
+
+    cols = trend_columns(10.0)
+    widths = {k: v["width"] for k, v in cols.items()}
+    assert widths["trend"] == "medium" and widths["test"] == "medium" and widths["city"] == "medium"
+    assert {widths[k] for k in ("mean_days", "line", "first_year", "n_years")} == {"small"}
