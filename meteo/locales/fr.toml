@@ -746,7 +746,7 @@ no_data = "Pas de données pour cette sélection."
 count_of = "Nombre de {rows} avec une valeur ({measure})"
 what_by = "{what} par {by}"
 cells = "{cells} tirées de {values}, calculées en {ms} ms"
-partial_decade = "les années {decade} comptent {n} ans"
+partial_decade = "les années {decade} comptent {years}"
 partial = "Ici, {decades} : comparez les décennies par an plutôt que par leurs totaux."
 query_title = "La requête exécutée"
 query_caption = "Assemblée sur le serveur à partir du catalogue de meteo/pivot.py ; les valeurs des filtres sont liées aux marqueurs ?, jamais écrites dans le SQL."
@@ -829,6 +829,10 @@ other = "{n} cases"
 [pivot.n_values]
 one = "{n} valeur"
 other = "{n} valeurs"
+
+[pivot.n_years]
+one = "{n} an"
+other = "{n} ans"
 
 [level]
 Low = "Faible"

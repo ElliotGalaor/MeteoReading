@@ -742,7 +742,7 @@ no_data = "No data for this selection."
 count_of = "Number of {rows} with data ({measure})"
 what_by = "{what} by {by}"
 cells = "{cells} from {values}, computed in {ms} ms"
-partial_decade = "the {decade}s hold {n} years"
+partial_decade = "the {decade}s hold {years}"
 partial = "Here {decades}: compare decades per year rather than by their totals."
 query_title = "The query that ran"
 query_caption = "Assembled on the server from the catalog in meteo/pivot.py; the filter values are bound to the ? placeholders, never written into the SQL."
@@ -825,6 +825,10 @@ other = "{n} cells"
 [pivot.n_values]
 one = "{n} value"
 other = "{n} values"
+
+[pivot.n_years]
+one = "{n} year"
+other = "{n} years"
 
 [level]
 Low = "Low"
