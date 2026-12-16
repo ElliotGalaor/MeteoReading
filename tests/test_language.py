@@ -61,3 +61,30 @@ def test_an_unknown_language_falls_back_to_the_browser_one(tmp_path):
     at = page(tmp_path, lang="de")
     assert not at.exception
     assert at.session_state["lang"] in ("en", "fr")
+
+
+HELD = f"""
+import sys
+sys.path.insert(0, {str(DASHBOARD)!r})
+import streamlit as st
+import language
+from ui import t
+language.setup()
+st.session_state.setdefault("rows", ["city"])
+language.restore_after_switch("rows")
+rows = st.multiselect(t("pivot.rows"), ["city", "year"], key="rows")
+language.remember("rows", rows)
+st.write(len(rows))
+"""
+
+
+def test_a_multiselect_keeps_its_value_when_the_language_changes(tmp_path):
+    """#152: the browser drops a widget whose label changed; the value is put back from the copy."""
+    script = tmp_path / "held.py"
+    script.write_text(HELD, encoding="utf-8")
+    at = AppTest.from_file(str(script)).run()
+    at.multiselect[0].set_value(["city", "year"]).run()
+    at.session_state["rows"] = []                     # what the browser does to the old widget
+    at.session_state["lang"] = "fr"
+    at.run()
+    assert at.multiselect[0].value == ["city", "year"]
