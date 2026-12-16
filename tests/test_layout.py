@@ -52,3 +52,10 @@ def test_a_single_choice_row_wraps_on_a_narrow_screen_and_stays_segmented_on_a_w
     assert not narrow.exception and not wide.exception
     assert narrow.get("button_group")[0].proto.style == narrow.get("button_group")[0].proto.PILLS
     assert wide.get("button_group")[0].proto.style == wide.get("button_group")[0].proto.SEGMENTED_CONTROL
+
+
+def test_the_episodes_selector_of_the_date_page_is_not_squeezed_into_a_column():
+    """Its French labels (389 px) overflowed the 354 px column at desktop width and one option was cut off (#157)."""
+    source = (DASHBOARD / "date_page.py").read_text(encoding="utf-8")
+    block = source.split('st.subheader(t("date.episodes"))')[1].split("_episodes(kind)")[0]
+    assert "st.columns" not in block and "with c1" not in block
