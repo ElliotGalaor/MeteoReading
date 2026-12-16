@@ -94,6 +94,7 @@ from wind_panel import wind_panel
 
 st.set_page_config(page_title="Météo Analytics", page_icon="🌡️", layout="wide")
 language.setup()
+language.mark_page_language()
 
 CITIES = [c.name for c in CFG.cities]
 INDICATORS = {  # code (also the one links carry) -> (unit, available by season)

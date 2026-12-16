@@ -34,6 +34,18 @@ def setup() -> None:
         st.session_state["lang"] = browser_language()
 
 
+def page_language_script(code: str) -> str:
+    """A script that sets <html lang> (Streamlit serves a static page with lang="en"), for screen readers (#156)."""
+    return f"<script>document.documentElement.lang = {code!r};</script>"
+
+
+def mark_page_language() -> None:
+    """Tells the browser the page's language; it follows the sidebar switch without a reload."""
+    code = st.session_state.get("lang")
+    if code in LANGS:
+        st.html(page_language_script(code), unsafe_allow_javascript=True)
+
+
 def picker() -> None:
     """The language switch of the sidebar, and the address that goes with it."""
     st.segmented_control(t("app.language"), list(LANGS), format_func=NAMES.__getitem__, key="lang",
