@@ -1,7 +1,6 @@
 """Dashboard page: the weather of one day in context, and the notable heatwaves, cold waves and dry spells."""
 from __future__ import annotations
 
-from contextlib import nullcontext
 from datetime import date
 
 import pandas as pd
@@ -31,7 +30,6 @@ from ui import (
     choice_control,
     date_text,
     fmt_date,
-    is_narrow,
     num,
     number,
     page_header,
@@ -134,12 +132,11 @@ def page_date():
           t("date.chart_sub", first=REF[0], last=REF[1]))
 
     st.subheader(t("date.episodes"))
-    c1, c2 = (nullcontext(), st) if is_narrow() else st.columns([2, 3])
-    with c1:
-        kind = choice_control(t("date.episodes_kind"), KINDS, default="Heatwaves", required=True, key="episodes_kind",
-                              format_func=lambda k: t(f"date.kind_{k.replace(' ', '_')}")) or "Heatwaves"
-    cities = c2.multiselect(t("common.cities"), CITIES, default=[], placeholder=t("common.all_cities"),
-                            key="episodes_cities")
+    # the selector gets a full-width row: in a 2/5 column its French labels are wider than the column (#157)
+    kind = choice_control(t("date.episodes_kind"), KINDS, default="Heatwaves", required=True, key="episodes_kind",
+                          format_func=lambda k: t(f"date.kind_{k.replace(' ', '_')}")) or "Heatwaves"
+    cities = st.multiselect(t("common.cities"), CITIES, default=[], placeholder=t("common.all_cities"),
+                           key="episodes_cities")
     e = _episodes(kind)
     if cities:
         e = e[e["city"].isin(cities)]
