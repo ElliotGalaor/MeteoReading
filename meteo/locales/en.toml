@@ -527,6 +527,7 @@ heat_sub = "Average number of days per year, by decade · a blank cell: gusts mi
 heat_missing = " · no gust series: {cities}"
 trend_title = "**Are storms more frequent?** Trend of storm days per city"
 trend_value = "{slope} days/yr per decade"
+trend_short = "{slope} d/yr"
 col_days = "Storm days/yr"
 col_trend = "Trend"
 col_line = "Per year"

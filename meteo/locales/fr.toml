@@ -529,6 +529,7 @@ heat_sub = "Nombre moyen de jours par an, par décennie · case vide : rafales m
 heat_missing = " · pas de série de rafales : {cities}"
 trend_title = "**Les tempêtes sont-elles plus fréquentes ?** Tendance des jours de tempête par ville"
 trend_value = "{slope} j/an par décennie"
+trend_short = "{slope} j/an"
 col_days = "Jours de tempête/an"
 col_trend = "Tendance"
 col_line = "Par an"
