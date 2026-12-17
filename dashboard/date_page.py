@@ -160,7 +160,7 @@ def page_date():
                   "intensity": st.column_config.Column(t("date.col_intensity"), help=t("date.col_intensity_help"))}
     st.dataframe(styled(view[cols], formats), hide_index=True, height=380, key=key,
                  on_select=lambda: _open_day(key, view), selection_mode="single-row",
-                 column_config={"city": t("common.city"), **config})
+                 column_config={"city": t("common.city"), **config}, placeholder="–")
     st.caption(t("date.episodes_caption_dry" if kind == "Dry spells" else "date.episodes_caption", n=num(len(e), 0)))
     with st.expander(t("date.how_title")):
         hp, cp = HEAT_PERCENTILES, COLD_PERCENTILES

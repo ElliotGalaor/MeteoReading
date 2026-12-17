@@ -1304,7 +1304,7 @@ def _table(pts: pd.DataFrame, ens=None) -> None:
              "rain_chance_pct": t("route.help_chance")}
     with st.expander(t("route.table_title"), expanded=False):
         st.dataframe(styled(tbl, formats), hide_index=True,
-                     column_config={c: st.column_config.Column(label, help=helps.get(c)) for c, label in labels.items()})
+                     column_config={c: st.column_config.Column(label, help=helps.get(c)) for c, label in labels.items()}, placeholder="–")
         st.download_button(t("chart.download_table"), csv_bytes(tbl.rename(columns=labels), t("route.table_title"),
                                                                 source=t("source.route_csv", models=t("route.models"))),
                            "route_weather.csv", "text/csv", icon=":material/download:")
@@ -1332,4 +1332,4 @@ def _station_panel(pts: pd.DataFrame, tz: str) -> None:
                          "route_km": t("route.col_route_km"), "station_name": t("common.station"),
                          "altitude": t("quality.col_alt"), "distance_km": t("city.col_distance"),
                          "day": t("pred.col_day"), "tn": t("route.col_tn"), "tx": t("route.col_tx"),
-                         "rr": t("route.colour_Rain"), "fxi": t("quality.var_FXI")})
+                         "rr": t("route.colour_Rain"), "fxi": t("quality.var_FXI")}, placeholder="–")

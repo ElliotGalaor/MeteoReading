@@ -405,7 +405,7 @@ def page_city():
             "tx": t("city.normals_tx"), "tn": t("city.normals_tn"), "tmean": t("city.normals_tm"),
             "rr": t("city.normals_rr")})
         st.dataframe(styled(nt, {c: number(1) for c in nt.columns[:3]} | {nt.columns[3]: number(0)}),
-                     width="stretch")
+                     width="stretch", placeholder="–")
     else:
         st.info(t("city.climate_none", city=who_))
 
@@ -432,7 +432,7 @@ def page_city():
                          "last_date": t("common.end"),
                          "completeness_temp": st.column_config.ProgressColumn(
                              t("city.col_completeness", start=START, end=END), min_value=0, max_value=100,
-                             format=t("fmt.progress_pct"))})
+                             format=t("fmt.progress_pct"))}, placeholder="–")
     source_note()
 
 
@@ -796,7 +796,7 @@ def page_extremes():
                      hide_index=True, height=330, column_config={
                          "city": t("common.city"), "start_date": t("common.start"), "end_date": t("common.end"),
                          "n_days": t("common.length"), "tx_peak": t("extremes.col_peak"),
-                         "tx_mean": t("extremes.col_mean_tx")})
+                         "tx_mean": t("extremes.col_mean_tx")}, placeholder="–")
         st.caption(plural("extremes.episodes_caption", len(hw)))
     wind_panel()
     source_note()
@@ -848,7 +848,7 @@ def page_quality():
                      "suspect": t("quality.col_suspect"),
                      "out_of_range": t("quality.col_out"), "inconsistent": "TN > TX",
                      "pct_missing": st.column_config.ProgressColumn(t("quality.col_pct_missing"), min_value=0,
-                                                                    max_value=100, format=t("fmt.progress_pct"))})
+                                                                    max_value=100, format=t("fmt.progress_pct"))}, placeholder="–")
     rj = rejected_values()
     if len(rj):
         st.markdown(t("quality.rejected_title"))
@@ -895,7 +895,7 @@ def page_quality():
                      "offset_tn": st.column_config.Column(t("quality.col_tn_corr"), help=t("quality.col_tn_corr_help")),
                      "offset_tx": t("quality.col_tx_corr"),
                      "n_overlap_days": st.column_config.Column(t("quality.col_shared"),
-                                                               help=t("quality.col_shared_help"))})
+                                                               help=t("quality.col_shared_help"))}, placeholder="–")
 
     e = era5()
     if e is not None:

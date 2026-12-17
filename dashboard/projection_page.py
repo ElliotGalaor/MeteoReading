@@ -228,7 +228,7 @@ def _table(p: Projection) -> None:
         "tx_high": t("pred.col_max_high"), "tn": t("pred.col_min"), "tn_low": t("pred.col_min_low"),
         "tn_high": t("pred.col_min_high"), "p_rain": t("pred.col_rain"), "p_rain_normal": t("pred.col_rain_usual"),
         "rain_mm": t("pred.col_rain_mm"), "p_frost": t("pred.col_frost"), "p_hot": f"≥ {TH['hot_day']} °C",
-        "tx_kept": t("pred.col_kept")})
+        "tx_kept": t("pred.col_kept")}, placeholder="–")
 
 
 def page_projection():
