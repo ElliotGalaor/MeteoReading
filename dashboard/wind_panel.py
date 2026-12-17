@@ -108,14 +108,14 @@ def wind_panel() -> None:
     view = tr[columns]
     top = max((max(v) for v in series.values()), default=1.0)
     st.dataframe(styled(view, {"mean_days": number(1)}), hide_index=True, height=400,
-                 column_config=trend_columns(top))
+                 column_config=trend_columns(top), placeholder="–")
     n_up = int(((tr["slope"] > 0) & tr["significant"]).sum())
     n_down = int(((tr["slope"] < 0) & tr["significant"]).sum())
     st.caption(t("wind.trend_caption", up=n_up, down=n_down, coverage=pct(MIN_COVERAGE), years=MIN_YEARS))
     st.markdown(t("wind.records_title"))
     rec = _records()
     st.dataframe(styled(rec, {"date": date_text(), "gust_kmh": number(0, "km/h")}), hide_index=True, height=400,
-                 column_config={"city": t("common.city"), "date": t("common.date"), "gust_kmh": t("wind.col_gust")})
+                 column_config={"city": t("common.city"), "date": t("common.date"), "gust_kmh": t("wind.col_gust")}, placeholder="–")
     left_out = rejected_values()
     left_out = left_out[(left_out["variable"] == "fxi") & left_out["city"].notna()]
     if len(left_out):
