@@ -88,3 +88,16 @@ def test_a_multiselect_keeps_its_value_when_the_language_changes(tmp_path):
     at.session_state["lang"] = "fr"
     at.run()
     assert at.multiselect[0].value == ["city", "year"]
+
+
+def test_the_page_language_script_follows_the_language(tmp_path):
+    """#156: <html lang> must say fr on French pages (it is "en" in Streamlit's static page)."""
+    import sys
+
+    sys.path.insert(0, str(DASHBOARD))
+    import language
+
+    assert "document.documentElement.lang = 'fr'" in language.page_language_script("fr")
+    assert "document.documentElement.lang = 'en'" in language.page_language_script("en")
+    app = (DASHBOARD / "app.py").read_text(encoding="utf-8")
+    assert app.index("language.setup()") < app.index("language.mark_page_language()")
