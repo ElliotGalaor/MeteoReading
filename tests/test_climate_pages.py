@@ -256,4 +256,13 @@ def test_storm_trend_table_gives_room_to_text_and_keeps_numbers_small():
     cols = trend_columns(10.0)
     widths = {k: v["width"] for k, v in cols.items()}
     assert widths["trend"] == "medium" and widths["test"] == "medium" and widths["city"] == "medium"
-    assert {widths[k] for k in ("mean_days", "line", "first_year", "n_years")} == {"small"}
+    assert {widths[k] for k in ("line", "first_year", "n_years")} == {"small"}
+    assert widths["mean_days"] == "medium"          # the French header "Jours de tempête/an" was cut (#158)
+
+
+def test_storm_trend_has_a_short_text_for_phones():
+    """A shorter trend text exists in both languages, so the column fits a 358 px table (#158)."""
+    from meteo.i18n import catalog
+    for lang in ("en", "fr"):
+        assert len(catalog(lang)["wind.trend_short"].format(slope="-1.61")) < len(
+            catalog(lang)["wind.trend_value"].format(slope="-1.61"))

@@ -50,7 +50,7 @@ def _records():
 def trend_columns(top: float) -> dict:
     """Columns of the storm-day trend table; the long text columns get room and the small numbers stay small (#146)."""
     return {"city": st.column_config.TextColumn(t("common.city"), width="medium"),
-            "mean_days": st.column_config.NumberColumn(t("wind.col_days"), width="small"),
+            "mean_days": st.column_config.NumberColumn(t("wind.col_days"), width="medium"),
             "line": st.column_config.LineChartColumn(t("wind.col_line"), y_min=0, y_max=top, width="small",
                                                      help=t("wind.col_line_help")),
             "trend": st.column_config.TextColumn(t("wind.col_trend"), width="medium"),
@@ -96,7 +96,8 @@ def wind_panel() -> None:
     tr = storm_trends(y[y["year"].between(START, END)])
     st.markdown(t("wind.trend_title"))
     tr = tr.sort_values("mean_days", ascending=False)
-    tr["trend"] = [t("wind.trend_value", slope=signed(s, 2)) if np.isfinite(s) else t("common.too_few_years")
+    trend_key = "wind.trend_short" if is_narrow() else "wind.trend_value"      # the long text is clipped on a phone (#158)
+    tr["trend"] = [t(trend_key, slope=signed(s, 2)) if np.isfinite(s) else t("common.too_few_years")
                    for s in tr["slope"]]
     tr["test"] = [f"{pvalue(p)} · {t('common.significant') if sig else t('common.not_significant')}"
                   if np.isfinite(p) else "" for p, sig in zip(tr["mk_p_value"], tr["significant"], strict=True)]
