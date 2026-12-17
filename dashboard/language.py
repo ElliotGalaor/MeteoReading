@@ -62,7 +62,7 @@ def picker() -> None:
 
 
 def restore_after_switch(key: str) -> None:
-    """Puts back a multiselect's value that a language switch dropped (#152): its label changes with the language,
+    """Puts back a multiselect's (or number box's) value that a language switch dropped (#152): its label changes with the language,
     which makes the browser treat it as a new widget. Call before the widget, and `remember` after it."""
     lang = st.session_state.get("lang")
     mirror = st.session_state.get(f"_held_{key}")
@@ -71,4 +71,4 @@ def restore_after_switch(key: str) -> None:
 
 
 def remember(key: str, value) -> None:
-    st.session_state[f"_held_{key}"] = {"lang": st.session_state.get("lang"), "value": list(value)}
+    st.session_state[f"_held_{key}"] = {"lang": st.session_state.get("lang"), "value": list(value) if isinstance(value, (list, tuple)) else value}

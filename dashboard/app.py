@@ -784,7 +784,10 @@ def page_extremes():
         c1, c2 = st.columns([2, 1])
         cities = c1.multiselect(t("common.cities"), CITIES, default=[], placeholder=t("common.all_cities"),
                                 key="hw_cities")
-        min_days = c2.number_input(t("extremes.min_length"), 3, 60, 7)
+        st.session_state.setdefault("hw_min_days", 7)
+        language.restore_after_switch("hw_min_days")
+        min_days = c2.number_input(t("extremes.min_length"), 3, 60, key="hw_min_days")
+        language.remember("hw_min_days", min_days)
         hw = hw[hw["n_days"] >= min_days]
         if cities:
             hw = hw[hw["city"].isin(cities)]

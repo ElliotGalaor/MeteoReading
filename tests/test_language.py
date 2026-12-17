@@ -90,6 +90,23 @@ def test_a_multiselect_keeps_its_value_when_the_language_changes(tmp_path):
     assert at.multiselect[0].value == ["city", "year"]
 
 
+HELD_NUMBER = HELD.replace('rows = st.multiselect(t("pivot.rows"), ["city", "year"], key="rows")',
+                           'rows = st.number_input(t("extremes.min_length"), 3, 60, key="rows")').replace(
+    'setdefault("rows", ["city"])', 'setdefault("rows", 7)')
+
+
+def test_a_number_box_keeps_its_value_when_the_language_changes(tmp_path):
+    """#166: the Extremes "Minimum length" box went back to 7 on a language switch."""
+    script = tmp_path / "held_number.py"
+    script.write_text(HELD_NUMBER, encoding="utf-8")
+    at = AppTest.from_file(str(script)).run()
+    at.number_input[0].set_value(12).run()
+    at.session_state["rows"] = 7                      # what the browser does to the old widget
+    at.session_state["lang"] = "fr"
+    at.run()
+    assert at.number_input[0].value == 12
+
+
 def test_the_page_language_script_follows_the_language(tmp_path):
     """#156: <html lang> must say fr on French pages (it is "en" in Streamlit's static page)."""
     import sys
