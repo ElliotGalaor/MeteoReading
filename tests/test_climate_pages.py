@@ -266,3 +266,18 @@ def test_storm_trend_has_a_short_text_for_phones():
     for lang in ("en", "fr"):
         assert len(catalog(lang)["wind.trend_short"].format(slope="-1.61")) < len(
             catalog(lang)["wind.trend_value"].format(slope="-1.61"))
+
+
+def test_storm_heatmap_fits_a_phone():
+    """On a phone the heatmap has a small left margin, whole numbers, a horizontal colour bar (#169)."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dashboard"))
+    from wind_panel import heat_layout
+
+    phone, desktop = heat_layout(True), heat_layout(False)
+    assert phone["left"] < desktop["left"] and phone["margin"]["l"] == phone["left"]
+    assert phone["decimals"] == 0 and desktop["decimals"] == 1
+    assert phone["font"] < desktop["font"]
+    assert phone["colorbar"]["orientation"] == "h" and "orientation" not in desktop["colorbar"]
+    assert phone["short_labels"] and not desktop["short_labels"]

@@ -59,6 +59,20 @@ def trend_columns(top: float) -> dict:
             "n_years": st.column_config.NumberColumn(t("wind.col_years"), format="%d", width="small")}
 
 
+def heat_layout(narrow: bool) -> dict:
+    """Settings of the storm-day heatmap: on a phone the 8 decade columns are about 17 px wide, so the left margin
+    shrinks, the cells show whole numbers in a small font, the colour bar lies under the chart and the decade labels
+    lose their century (#169)."""
+    if narrow:
+        return dict(left=70, decimals=0, font=10, short_labels=True,
+                    colorbar=dict(orientation="h", thickness=8, len=0.9, x=0.5, xanchor="center", y=-0.05,
+                                  yanchor="top", title=dict(text=t("extremes.unit_short"), side="top")),
+                    margin=dict(l=70, t=40, b=60))
+    return dict(left=120, decimals=1, font=11, short_labels=False,
+                colorbar=dict(title=dict(text=t("extremes.unit_short"), side="top"), thickness=12),
+                margin=dict(l=120, t=40))
+
+
 def wind_panel() -> None:
     st.subheader(t("wind.title"))
     y = _years()
@@ -72,10 +86,12 @@ def wind_panel() -> None:
     pv = valid.groupby(["city", "decade"]).agg(days=("storm_days", "mean"), n=("year", "count")).reset_index()
     span = np.minimum(pv["decade"] + 9, END) - np.maximum(pv["decade"], START) + 1
     pv = pv[pv["n"] >= np.ceil(0.8 * span)].pivot(index="city", columns="decade", values="days")
-    pv.columns = [f"{max(c, START)}-{str(min(c + 9, END))[2:]}" for c in pv.columns]
+    layout = heat_layout(is_narrow())
+    pv.columns = [f"{str(max(c, START))[2:] if layout['short_labels'] else max(c, START)}-{str(min(c + 9, END))[2:]}"
+                  for c in pv.columns]
     pv = pv.loc[pv.mean(axis=1).sort_values().index]
     fig = go.Figure(go.Heatmap(z=pv.values, x=pv.columns, y=pv.index, colorscale=HEAT, xgap=2, ygap=2,
-                               colorbar=dict(title=dict(text=t("extremes.unit_short"), side="top"), thickness=12),
+                               colorbar=layout["colorbar"],
                                meta={"row": t("common.city")}, hovertemplate=t("wind.heat_hover")))
     vals = pv.to_numpy(dtype=float)
     lo, hi = np.nanmin(vals), np.nanmax(vals)
@@ -83,15 +99,15 @@ def wind_panel() -> None:
     light = (frac < 0.55) if is_dark() else (frac >= 0.55)
     xs, ys = np.meshgrid(list(pv.columns), list(pv.index))
     shown = ~np.isnan(vals)
-    fig.add_scatter(x=xs[shown], y=ys[shown], mode="text", text=[num(v, 1) for v in vals[shown]], hoverinfo="skip",
-                    textfont=dict(size=11, color=np.where(light[shown], "#f8f7f4", "#141413").tolist()),
+    fig.add_scatter(x=xs[shown], y=ys[shown], mode="text", text=[num(v, layout["decimals"]) for v in vals[shown]], hoverinfo="skip",
+                    textfont=dict(size=layout["font"], color=np.where(light[shown], "#f8f7f4", "#141413").tolist()),
                     showlegend=False)
     fig.update_layout(xaxis=dict(side="top", showline=False, type="category", showgrid=False),
                       yaxis=dict(showline=False, type="category", showgrid=False))
     missing = sorted(set(table("ref_station")["city"]) - set(pv.index))
     chart(fig, 620, t("wind.heat_title", kmh=num(STORM_KMH, 0)),
           t("wind.heat_sub") + (t("wind.heat_missing", cities=listing(missing)) if missing else ""),
-          margin=dict(l=120, t=40))
+          margin=layout["margin"])
 
     tr = storm_trends(y[y["year"].between(START, END)])
     st.markdown(t("wind.trend_title"))
