@@ -17,6 +17,7 @@ from meteo.episodes import (
     dry_spells,
     episodes,
     rank_text,
+    step_day,
 )
 from share import publish, restore
 from ui import (
@@ -65,6 +66,11 @@ def _open_day(key: str, view: pd.DataFrame) -> None:
         st.session_state["date_scroll_top"] = True
 
 
+def _go_to_day(step: int | None, first: date, last: date) -> None:
+    """Moves the date field by one day (or to the latest day) before the page redraws."""
+    st.session_state["date_day"] = step_day(st.session_state["date_day"], step, first, last)
+
+
 def page_date():
     page_header(t("date.title"), t("date.lead", start=START))
     if st.session_state.pop("date_scroll_top", False):
@@ -91,6 +97,13 @@ def page_date():
     city = f[0].selectbox(t("common.city"), CITIES, key="date_city")
     day = f[1].date_input(t("common.date"), min_value=first, max_value=last, key="date_day", format="DD/MM/YYYY",
                           help=t("date.range_help", first=fmt_date(first), last=fmt_date(last)))
+    nav = st.container(horizontal=True, gap="small")
+    nav.button(t("date.prev_day"), icon=":material/chevron_left:", key="date_prev", on_click=_go_to_day,
+               args=(-1, first, last), disabled=day <= first)
+    nav.button(t("date.next_day"), icon=":material/chevron_right:", icon_position="right", key="date_next",
+               on_click=_go_to_day, args=(1, first, last), disabled=day >= last)
+    nav.button(t("date.latest_day"), icon=":material/last_page:", key="date_latest", on_click=_go_to_day,
+               args=(None, first, last), disabled=day >= last)
     publish({"city": city, "date": day.isoformat()})
     day = pd.Timestamp(day)
     d = table("city_daily")
