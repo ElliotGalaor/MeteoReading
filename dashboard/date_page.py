@@ -31,6 +31,7 @@ from ui import (
     choice_control,
     date_text,
     fmt_date,
+    is_narrow,
     num,
     number,
     page_header,
@@ -98,11 +99,12 @@ def page_date():
     day = f[1].date_input(t("common.date"), min_value=first, max_value=last, key="date_day", format="DD/MM/YYYY",
                           help=t("date.range_help", first=fmt_date(first), last=fmt_date(last)))
     nav = st.container(horizontal=True, gap="small")
-    nav.button(t("date.prev_day"), icon=":material/chevron_left:", key="date_prev", on_click=_go_to_day,
+    short = "_short" if is_narrow() else ""        # the French labels do not fit on one row on a phone (#174)
+    nav.button(t(f"date.prev_day{short}"), icon=":material/chevron_left:", key="date_prev", on_click=_go_to_day,
                args=(-1, first, last), disabled=day <= first)
-    nav.button(t("date.next_day"), icon=":material/chevron_right:", icon_position="right", key="date_next",
+    nav.button(t(f"date.next_day{short}"), icon=":material/chevron_right:", icon_position="right", key="date_next",
                on_click=_go_to_day, args=(1, first, last), disabled=day >= last)
-    nav.button(t("date.latest_day"), icon=":material/last_page:", key="date_latest", on_click=_go_to_day,
+    nav.button(t(f"date.latest_day{short}"), icon=":material/last_page:", key="date_latest", on_click=_go_to_day,
                args=(None, first, last), disabled=day >= last)
     publish({"city": city, "date": day.isoformat()})
     day = pd.Timestamp(day)
