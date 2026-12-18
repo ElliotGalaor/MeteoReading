@@ -18,6 +18,7 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 from year_compare import NO_COMPARISON, compare_select
+from year_peaks import peak_days, peak_label
 
 import language
 from date_page import page_date
@@ -440,6 +441,13 @@ def page_city():
 YEAR_VARIABLES = ["Maximum", "Minimum", "Mean", "Rainfall"]   # codes; shown with t("year.…")
 
 
+def _peak_position(date, year: int, vertical: str) -> str:
+    """Where a label sits so that it stays inside the plot: turned inwards near the first and last weeks."""
+    doy = (pd.Timestamp(date) - pd.Timestamp(year=year, month=1, day=1)).days
+    side = " right" if doy > 300 else " left" if doy < 60 else " center"
+    return vertical + side
+
+
 def page_year():
     page_header(t("year.title"), t("year.lead"))
     d_all = table("city_daily")
@@ -549,6 +557,10 @@ def page_year():
                         marker=dict(symbol="star", color=colour, size=13, line=dict(color=SURFACE, width=1.5)),
                         customdata=np.stack([recs[prev], recs[prev_year].astype(int), tie], axis=1),
                         hovertemplate=t("year.rec_hover", what=t(f"year.rec_what_{which}")))
+    for day, warm in peak_days(yr, col, var):
+        fig.add_scatter(x=[day["date"]], y=[day[col]], mode="text", text=[peak_label(day, col)], showlegend=False,
+                        textposition=_peak_position(day["date"], year, "top" if warm else "bottom"),
+                        textfont=dict(color=WARM if warm else COOL, size=12), hoverinfo="skip", cliponaxis=False)
     month_starts = [pd.Timestamp(year=year, month=m, day=1) for m in range(1, 13)]
     fig.update_layout(yaxis_title="°C", xaxis=dict(tickvals=month_starts, ticktext=months), hovermode="closest")
     chart(fig, 520, t("year.chart_title", variable=variable.capitalize(), city=city, year=year),
