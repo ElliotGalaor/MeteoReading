@@ -178,12 +178,16 @@ def page_pivot():
         years = f_cols[len(filterable)].slider(t("pivot.years"), bounds[0], bounds[1], key=f"pv_years_{ds_key}",
                                                help=t("pivot.years_help"))
     t1, t2, _ = st.columns([1, 1, 3])
-    totals = t1.toggle(t("pivot.totals"), value=True, help=t("pivot.totals_help"))
-    colour = t2.toggle(t("pivot.colour"), value=True)
+    # Shared links carry `totals=0` / `colour=0` (left out when on, the default)
+    for key, name in (("pv_totals", "totals"), ("pv_colour", "colour")):
+        restore(key, name, True, parse=lambda v: {"0": False, "1": True}[v])
+    totals = t1.toggle(t("pivot.totals"), key="pv_totals", help=t("pivot.totals_help"))
+    colour = t2.toggle(t("pivot.colour"), key="pv_colour")
     publish({"dataset": ds_key, "rows": rows, "column": None if column == NONE else column, "measure": measure_key,
              "agg": None if agg == measure.agg else agg, **{f"f_{k}": list(v) for k, v in filters.items()},
              "from": years[0] if years and years[0] != bounds[0] else None,
-             "to": years[1] if years and years[1] != bounds[1] else None})
+             "to": years[1] if years and years[1] != bounds[1] else None,
+             "totals": None if totals else 0, "colour": None if colour else 0})
 
     if not rows:
         st.info(t("pivot.pick_rows"))

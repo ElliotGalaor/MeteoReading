@@ -117,3 +117,42 @@ def test_a_link_still_applies_when_the_first_run_is_cut_before_the_widgets(tmp_p
     at.run()
     assert at.selectbox[0].value == "Lyon"
     assert at.query_params["city"] == "Lyon"
+
+
+PIVOT_PAGE = """
+import sys
+sys.path.insert(0, {dash!r})
+import pivot_page
+pivot_page._filter_values = lambda dataset, key: []
+pivot_page._year_range = lambda dataset: None
+pivot_page._run = lambda *args: "stub"
+pivot_page.page_pivot()
+"""
+
+
+def pivot(tmp_path: Path, **params) -> AppTest:
+    script = tmp_path / "pivot.py"
+    script.write_text(PIVOT_PAGE.format(dash=str(DASHBOARD)), encoding="utf-8")
+    at = AppTest.from_file(str(script), default_timeout=30)
+    for k, v in params.items():
+        at.query_params[k] = v
+    return at.run()
+
+
+def test_pivot_switches_are_kept_in_the_address(tmp_path):
+    at = pivot(tmp_path)
+    assert not at.exception
+    assert at.toggle[0].value and at.toggle[1].value
+    assert "totals" not in at.query_params and "colour" not in at.query_params
+    at.toggle[0].set_value(False).run()
+    assert at.query_params["totals"] == "0" and "colour" not in at.query_params
+    at.toggle[1].set_value(False).run()
+    assert at.query_params["colour"] == "0"
+
+
+def test_a_pivot_link_opens_with_the_switches_off(tmp_path):
+    at = pivot(tmp_path, totals="0", colour="0")
+    assert not at.exception
+    assert not at.toggle[0].value and not at.toggle[1].value
+    assert at.query_params["totals"] == "0"
+    assert pivot(tmp_path, totals="nope").toggle[0].value
