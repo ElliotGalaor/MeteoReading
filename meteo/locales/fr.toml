@@ -566,6 +566,9 @@ not_measured = "non mesuré"
 dry_day = "un jour sec"
 
 [date]
+prev_day = "Jour précédent"
+next_day = "Jour suivant"
+latest_day = "Dernier jour"
 title = "Explorer une date"
 outside = "La date du lien, le {asked}, est en dehors des données (du {first} au {last}) : voici le jour mesuré le plus proche, le {shown}."
 range_help = "Jours mesurés : du {first} au {last}. Une date en dehors fait passer la case en rouge et n’est pas lue."

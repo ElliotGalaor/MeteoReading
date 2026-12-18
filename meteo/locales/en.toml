@@ -564,6 +564,9 @@ not_measured = "not measured"
 dry_day = "a dry day"
 
 [date]
+prev_day = "Previous day"
+next_day = "Next day"
+latest_day = "Latest day"
 title = "Explore a date"
 outside = "The link's date, {asked}, is outside the data ({first} to {last}): here is the nearest measured day, {shown}."
 range_help = "Measured days: from {first} to {last}. A date outside them turns the box red and is not read."

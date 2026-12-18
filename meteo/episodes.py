@@ -12,6 +12,8 @@ Dry spells are runs of days with less than the rainy-day threshold (1 mm); their
 """
 from __future__ import annotations
 
+from datetime import timedelta
+
 import numpy as np
 import pandas as pd
 
@@ -154,6 +156,14 @@ def rank_text(info: dict, day) -> str:
     key = "episodes.rank_first" if info["rank"] == 1 else "episodes.rank"
     return t(key, rank=ordinal(info["rank"]), word=t(f"episodes.word_{info['word']}"),
              day=fmt_date(day, "day_month_long"), n=info["n"])
+
+
+def step_day(day, step: int | None, first, last):
+    """The day `step` days from `day`, kept within [first, last]; `step=None` jumps to `last`."""
+    if step is None:
+        return last
+    moved = day + timedelta(days=step)
+    return min(max(moved, first), last)
 
 
 def days_around(daily: pd.DataFrame, day, ref: tuple[int, int], half: int = 10) -> pd.DataFrame:
