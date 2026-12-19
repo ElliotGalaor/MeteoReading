@@ -287,3 +287,20 @@ def test_the_speed_input_is_wider_than_the_activity_select():
     from route_page import PLAN_COLUMNS
     activity, speed, _ = PLAN_COLUMNS
     assert speed > activity
+
+
+@pytest.mark.parametrize("code, button, limit", [("fr", "Parcourir les fichiers", "20 Mo par fichier"),
+                                                 ("en", "Browse files", "20 MB per file")])
+def test_the_upload_box_text_follows_the_page_language(code, button, limit):
+    """#177: Streamlit's own uploader button and size line stayed English on the French page."""
+    from meteo import i18n
+    from route_page import upload_css
+
+    previous = i18n._provider
+    i18n.set_provider(lambda: code)
+    try:
+        css = upload_css()
+    finally:
+        i18n.set_provider(previous)
+    assert f'content: "{button}"' in css and limit in css
+    assert ".st-key-route_upload" in css

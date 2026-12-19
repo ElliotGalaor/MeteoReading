@@ -122,6 +122,21 @@ MAX_UPLOAD_MB = 20   # checked here, under the server's limit (.streamlit/config
 PLAN_COLUMNS = [1.0, 1.1, 1.6]
 
 
+def upload_css() -> str:
+    """Streamlit draws the uploader's button and size line in the browser's language, not the page's (#177): hide
+    them and write the page's own text in their place (the file types stay as Streamlit lists them)."""
+    def quoted(key: str, **kw) -> str:
+        return t(key, **kw).replace("\\", "\\\\").replace('"', '\\"')
+    return f"""<style>
+  .st-key-route_upload [data-testid="stFileUploaderDropzone"] button [data-testid="stMarkdownContainer"],
+  .st-key-route_upload [data-testid="stFileUploaderDropzoneInstructions"] span {{ display: none; }}
+  .st-key-route_upload [data-testid="stFileUploaderDropzone"] button [data-has-shortcut]::after {{
+      content: "{quoted('route.upload_button')}"; }}
+  .st-key-route_upload [data-testid="stFileUploaderDropzoneInstructions"] > div::after {{
+      content: "{quoted('route.upload_limits', mb=MAX_UPLOAD_MB)}"; font-size: 0.875rem; }}
+</style>"""
+
+
 @st.cache_data(show_spinner=False)
 def _parse(data: bytes, filename: str) -> list[tuple[pd.DataFrame, str, str | None, bool]]:
     """The tracks of a file: (points, name, why its timestamps are not used, points out of order)."""
@@ -377,7 +392,9 @@ def page_route():
         with left:
             try:
                 if mode == "Upload a file":
+                    st.html(upload_css())
                     up = st.file_uploader(t("route.upload_label"), type=["gpx", "kml", "geojson", "json"],
+                                          key="route_upload",
                                           help=t("route.upload_help", mb=MAX_UPLOAD_MB))
                     if up is None:
                         st.info(t("route.upload_info"))
