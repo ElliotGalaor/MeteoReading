@@ -940,11 +940,25 @@ def page_quality():
 
 # =============================================================================
 # =============================================================================
-route = st.Page(page_route, title=t("app.nav_route"), icon=":material/route:", url_path="route")
+# The GPS route is the main feature: it opens at the root of the site. The top bar has three tabs: the route, the
+# forecast, and "Weather", which opens a menu of the climate data pages.
+route = st.Page(page_route, title=t("app.nav_route"), icon=":material/route:", url_path="gps", default=True)
+
+
+def _old_route_address():
+    """Links shared before the route became the home page point at /route: the browser opens the same address at the
+    root, with all its parameters (st.switch_page would drop some, such as the language)."""
+    st.html("<script>window.location.replace(window.location.pathname.replace(/route\\/?$/, '')"
+            " + window.location.search + window.location.hash);</script>", unsafe_allow_javascript=True)
+
+
+old_route = st.Page(_old_route_address, title=t("app.nav_route"), url_path="route", visibility="hidden")
 if warehouse_ready():
     nav = st.navigation({
-        t("app.section_climate"): [
-            st.Page(page_overview, title=t("app.nav_overview"), icon=":material/thermostat:", default=True),
+        "": [route, st.Page(page_projection, title=t("app.nav_prediction"), icon=":material/online_prediction:",
+                            url_path="prediction"), old_route],
+        t("app.section_weather"): [
+            st.Page(page_overview, title=t("app.nav_overview"), icon=":material/thermostat:", url_path="overview"),
             st.Page(page_city, title=t("app.nav_city"), icon=":material/location_city:", url_path="city"),
             st.Page(page_year, title=t("app.nav_year"), icon=":material/calendar_month:", url_path="year"),
             st.Page(page_date, title=t("app.nav_date"), icon=":material/event:", url_path="date"),
@@ -954,12 +968,10 @@ if warehouse_ready():
             st.Page(page_quality, title=t("app.nav_quality"), icon=":material/fact_check:", url_path="quality"),
             st.Page(page_pivot, title=t("app.nav_pivot"), icon=":material/pivot_table_chart:", url_path="pivot"),
         ],
-        t("app.section_tools"): [st.Page(page_projection, title=t("app.nav_prediction"),
-                                         icon=":material/online_prediction:", url_path="prediction"), route],
-    })
+    }, position="top")
 else:
     # Without the warehouse, only the route tool (which uses the weather API) is available
-    nav = st.navigation([route])
+    nav = st.navigation([route, old_route], position="hidden")
     st.sidebar.info(t("app.no_warehouse"))
 with st.sidebar:
     language.picker()

@@ -28,10 +28,9 @@ plotly_terms = ["Download plot as a png", "Download plot", "Zoom", "Pan", "Zoom 
 [app]
 title = "Météo Analytics"
 language = "Language"
-tagline = "Climate of 20 French cities, {start}-{end}, from Météo-France open data, and weather along any GPS track."
+tagline = "Weather along any GPS track, and the climate of 20 French cities, {start}-{end}, from Météo-France open data."
 no_warehouse = "Climate pages appear once the data is built: run `python -m meteo all`."
-section_climate = "Climate analysis"
-section_tools = "Tools"
+section_weather = "Weather"
 nav_overview = "Overview"
 nav_city = "Explore a city"
 nav_year = "A year in detail"
@@ -40,8 +39,8 @@ nav_extremes = "Extremes and records"
 nav_ahead = "Climate ahead"
 nav_quality = "Data and quality"
 nav_pivot = "Pivot table"
-nav_prediction = "Prediction"
-nav_route = "Route weather"
+nav_prediction = "Weather prediction"
+nav_route = "GPS track"
 
 [source]
 note = "Source: {source}{extra}."

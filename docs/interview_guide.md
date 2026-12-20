@@ -13,6 +13,8 @@ technically was data quality: stations move, and I had to splice their series."
 Live site: https://meteoreading-fqwbevysja-ew.a.run.app (open it a minute before the interview: the first visit
 after a quiet period wakes the instance up).
 
+The site opens on the GPS track; steps 1 to 5 are in the **Weather** menu of the top bar.
+
 1. **Overview**: the 4 key figures, then the warming stripes. Hover over 2022.
 2. **Explore a city**: Paris vs Marseille, then switch to "Anomaly": the two curves overlap, the warming is the
    same despite very different climates. Point to the p-value under the chart.
@@ -22,7 +24,7 @@ after a quiet period wakes the instance up).
 5. **Pivot table**: click "Warming by decade" (from +1.6 °C in Brest to +2.8 °C in Limoges between the 1950s and 2020-2025),
    then "25 million records": every daily record aggregated in about 0.1 s. Open "The query that ran" to show the
    SQL assembled on the server, with the filter values bound as parameters.
-6. **Route weather**: choose "Draw on the map", search "Annecy", click a few points around the lake and finish
+6. **GPS track** (first tab): choose "Draw on the map", search "Annecy", click a few points around the lake and finish
    the line: the route snaps to the roads, then the reading appears for tomorrow 9:00. Switch the map to
    "Headwind", then open the Mont Ventoux sample (recorded on 15 July 2025): the temperature drops along the climb.
    With the "Activity" selector at the top, next to "Timing", switch from cycling to driving: the same gusts stop
