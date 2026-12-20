@@ -7,7 +7,7 @@ from matplotlib.colors import LinearSegmentedColormap
 
 import language
 from meteo.pivot import TOTAL, Measure, PivotResult, PivotSpec, datasets, filter_values, run_pivot, year_range
-from share import from_link, publish, restore
+from share import from_link, hold, publish, restore
 from ui import (
     DARK_HEAT_STOPS,
     DARK_RAIN_STOPS,
@@ -136,10 +136,11 @@ def page_pivot():
 
     c1, c2, c3, c4 = st.columns([1.6, 1.1, 1.6, 1])
     # Defaults go through the session state, which the examples also write to (not through default= / index=)
-    st.session_state.setdefault(f"pv_rows_{ds_key}", [next(iter(dims))])
+    hold(f"pv_rows_{ds_key}", [next(iter(dims))])
     language.restore_after_switch(f"pv_rows_{ds_key}")
     rows = c1.multiselect(t("pivot.rows"), list(dims), max_selections=2, key=f"pv_rows_{ds_key}",
-                          format_func=lambda k: dims[k].label, help=t("pivot.rows_help"))
+                          format_func=lambda k: dims[k].label, help=t("pivot.rows_help"),
+                          placeholder=t("pivot.rows_placeholder"))
     language.remember(f"pv_rows_{ds_key}", rows)
     col_options = [NONE] + [k for k in dims if k not in rows]
     column = c2.selectbox(t("pivot.columns"), col_options, key=f"pv_col_{ds_key}",
@@ -174,7 +175,7 @@ def page_pivot():
                     st.session_state[f"pv_years_{ds_key}"] = (lo, hi)
             except ValueError:
                 pass
-        st.session_state.setdefault(f"pv_years_{ds_key}", bounds)
+        hold(f"pv_years_{ds_key}", bounds)
         years = f_cols[len(filterable)].slider(t("pivot.years"), bounds[0], bounds[1], key=f"pv_years_{ds_key}",
                                                help=t("pivot.years_help"))
     t1, t2, _ = st.columns([1, 1, 3])

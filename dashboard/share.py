@@ -68,10 +68,26 @@ def from_link(name: str, multi: bool = False):
     return raw   # the marker is set by `publish`, once the page has drawn its widgets with the value
 
 
+def hold(key: str, default: Any = None) -> None:
+    """Gives the widget `key` its value through the Session State API, on every run, before the widget is drawn: its
+    current value, or `default` the first time.
+
+    Streamlit sends a value set this way to the browser with the widget. A value that is only kept in the session
+    is not sent again, and the browser then shows the widget's own default (the first option, an empty picker). That
+    happens on a first visit: the width probe (ui.measure_layout) asks for a new run while the first one is drawing,
+    so the browser may never get the first run's widgets. The next click then sent the browser's default back and
+    replaced the value: the year jumped to 2026, the cities emptied, the city went back to Paris (#115, #122, #130,
+    #132, #138, #140, #161, #185). Set again on every run, the value reaches the browser whatever run it sees."""
+    if key in st.session_state:
+        st.session_state[key] = st.session_state[key]
+    elif default is not None:
+        st.session_state[key] = default
+
+
 def restore(key: str, name: str, default: Any = None, parse: Callable[[str], Any] = str,
             valid: Callable[[Any], bool] = lambda v: True, multi: bool = False) -> None:
-    """Sets the widget `key` from the link's `name` parameter when a link was opened, else to `default` the first
-    time. Values that do not parse or are not valid are ignored."""
+    """Sets the widget `key` from the link's `name` parameter when a link was opened, else keeps its value (`default`
+    the first time, see `hold`). Values that do not parse or are not valid are ignored."""
     raw = from_link(name, multi)
     if raw is not None:
         try:
@@ -81,8 +97,7 @@ def restore(key: str, name: str, default: Any = None, parse: Callable[[str], Any
                 return
         except (ValueError, TypeError, KeyError):
             pass
-    if default is not None:
-        st.session_state.setdefault(key, default)
+    hold(key, default)
 
 
 def publish(values: dict[str, Any]) -> None:

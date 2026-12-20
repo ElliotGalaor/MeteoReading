@@ -54,6 +54,16 @@ def test_french_text_numbers_and_dates(french):
     assert plural("common.n_days", 1) == "1 jour" and plural("common.n_days", 0) == "0 jour"
 
 
+def test_the_daily_records_tile_agrees_in_number(french):
+    """#183: the year page read "1 froids" and "0 froids" (0 and 1 take the singular in French)."""
+    def tile(high: int, low: int) -> str:
+        return t("year.kpi_records_value", high=plural("year.kpi_records_high", high),
+                 low=plural("year.kpi_records_low", low))
+    assert tile(15, 1) == "15 chauds · 1 froid"
+    assert tile(1, 0) == "1 chaud · 0 froid"
+    assert tile(2, 3) == "2 chauds · 3 froids"
+
+
 def test_french_punctuation_gets_a_narrow_space(french):
     text = t("overview.lead_latest", date="17 nov. 2026")
     assert "mesure : 17" in text

@@ -16,7 +16,7 @@ from meteo.climatology import (
     records_set,
     year_curves,
 )
-from meteo.episodes import day_in_context, detect, dry_spells, rank_text
+from meteo.episodes import day_in_context, days_around, detect, dry_spells, rank_text
 from meteo.pivot import datasets
 from meteo.route_scores import PROFILES, WIND_COMFORT_KMH
 from meteo.seasons import best_weeks, comfortable, season, shift_days
@@ -281,3 +281,33 @@ def test_storm_heatmap_fits_a_phone():
     assert phone["font"] < desktop["font"]
     assert phone["colorbar"]["orientation"] == "h" and "orientation" not in desktop["colorbar"]
     assert phone["short_labels"] and not desktop["short_labels"]
+
+
+def test_the_rainfall_axis_has_its_own_round_ticks_from_zero():
+    """The typical-year chart's rainfall axis read 8.9, 23.4, 37.9 mm with no zero: Plotly put its ticks on the
+    temperature gridlines (#181)."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dashboard"))
+    from plotly.subplots import make_subplots
+
+    from ui import rain_axis
+
+    fig = make_subplots(specs=[[{"secondary_y": True}]])
+    fig.add_bar(x=["Jan", "Feb"], y=[50.0, 72.7], secondary_y=True)
+    rain_axis(fig)
+    assert fig.layout.yaxis2.tickmode == "auto" and fig.layout.yaxis2.rangemode == "tozero"
+    assert fig.layout.yaxis.tickmode is None        # the temperature axis is left as it was
+
+
+def test_days_around_gives_the_usual_range_and_follows_the_window():
+    """The date chart shades the 10th-90th percentile (#178) over ±10, ±30 or ±90 days, cut at the data's end (#179)."""
+    d = daily()
+    day = pd.Timestamp("1990-07-14")
+    win = days_around(d, day, (1961, 1990))
+    assert len(win) == 21
+    assert (win["tx_p10"] <= win["tx_normal"]).all() and (win["tx_normal"] <= win["tx_p90"]).all()
+    assert (win["tn_p10"] < win["tn_p90"]).all()
+    assert len(days_around(d, day, (1961, 1990), 90)) == 181
+    end = days_around(d, pd.Timestamp("2000-12-20"), (1961, 1990), 30)
+    assert end["date"].max() == pd.Timestamp("2000-12-31") and len(end) == 42

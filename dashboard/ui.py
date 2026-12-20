@@ -301,6 +301,13 @@ def _date_axes(fig: go.Figure) -> None:
                            if ax.tickvals is None and ax.tickformat is None else None)
 
 
+def rain_axis(fig: go.Figure) -> None:
+    """The right-hand rainfall axis of a chart with a secondary axis: from 0, with its own round ticks. Plotly
+    otherwise places an overlaying axis' ticks on the left axis' gridlines (`tickmode="sync"`), which gave odd values
+    such as 8.9, 23.4, 37.9 mm and no zero (#181)."""
+    fig.update_yaxes(title_text="mm", rangemode="tozero", tickmode="auto", showgrid=False, secondary_y=True)
+
+
 def chart(fig: go.Figure, height: int = 420, title: str | None = None, subtitle: str | None = None,
           margin: dict | None = None, data: pd.DataFrame | None = None, source: str | None = None) -> None:
     """Title and subtitle in HTML above the chart (they wrap on small screens), the chart, then the download of its
