@@ -137,18 +137,22 @@ before colons). Under each chart, **Download data (CSV)** gives the values drawn
 title, source, licence and the page's link at the top of the file (semicolons and decimal commas in French, as
 French spreadsheets expect); on a phone, **Save image** replaces Plotly's hidden toolbar.
 
+The site opens on the **GPS track** page, its main feature. The bar at the top has three tabs: **GPS track**,
+**Weather prediction**, and **Weather**, a menu of the eight climate data pages (on a phone, the same menu is in the
+side panel). Links shared before this layout, at `/route`, still open the same view.
+
 | Page | Content |
 |---|---|
-| **Overview** | key indicators, warming stripes, map of the cities, the last 60 days against the normal (with the date of the latest measurement, the rank of the month so far and the records of the last 30 days), main takeaways |
-| **Explore a city** | up to 3 cities, 13 indicators, by season, as values or anomalies, with a tested trend; the best weeks of the year for walking or cycling then and now, the dates of the warm and cold seasons, and the last weeks of one city |
-| **A year in detail** | every day of a year compared with the normal (mean and 10th-90th percentiles) and with the records of each calendar day before that year, record days starred; or the year's cumulative rainfall against the normal, with the daily rainfall |
-| **Explore a date** | the weather of any day since 1951 in a city, each value ranked against the same day of every year, the day's records, the days around it; heatwaves and cold waves (Météo-France's percentile method, per city) and dry spells ranked by intensity, one click from their peak day |
-| **Extremes and records** | city × decade heatmap, then vs now, records, filterable heat episodes; storm days (gusts ≥ 100 km/h) by decade with a tested trend, and the strongest gust of each city |
-| **Climate ahead** | each city at the official French warming levels (TRACC: +2 °C in 2030, +2.7 °C in 2050, +4 °C in 2100): hot days, very hot days, tropical nights, frost days, rainfall, as the median and range of 7 climate models, labelled as scenarios |
-| **Data and quality** | pipeline diagram, quality summary, station network, series splicing, ERA5 validation, limitations |
-| **Pivot table** | cross any dimension (city, year, decade, season, month, département, altitude…) with any measure and aggregation, on 6 datasets up to the 25 million daily records; filters, totals, colour scale, CSV export, and the generated query shown |
-| **Prediction** | a 7-day bulletin projected from past measurements only, clearly labelled as a projection and not a forecast: the normal of each day (seasonal cycle plus warming trend), the gap of the last measured day fading at the pace seen in the past, an 80% range, chances of rain, frost and heat, and an out-of-sample check of how many days ahead it beats the normal |
-| **Route weather** | weather along a route drawn on the map, uploaded or picked from the samples: map, profile, point-by-point reading, nearby station observations; the best time to leave, travel times from the slope and the wind, how sure the forecast is, air quality and pollen, rain in 15-minute steps for a trip starting soon, Météo-France warnings when connected |
+| **GPS track** (home page) | weather along a route drawn on the map, uploaded or picked from the samples: map, profile, point-by-point reading, nearby station observations; the best time to leave, travel times from the slope and the wind, how sure the forecast is, air quality and pollen, rain in 15-minute steps for a trip starting soon, Météo-France warnings when connected |
+| **Weather prediction** | a 7-day bulletin projected from past measurements only, clearly labelled as a projection and not a forecast: the normal of each day (seasonal cycle plus warming trend), the gap of the last measured day fading at the pace seen in the past, an 80% range, chances of rain, frost and heat, and an out-of-sample check of how many days ahead it beats the normal |
+| **Weather › Overview** | key indicators, warming stripes, map of the cities, the last 60 days against the normal (with the date of the latest measurement, the rank of the month so far and the records of the last 30 days), main takeaways |
+| **Weather › Explore a city** | up to 3 cities, 13 indicators, by season, as values or anomalies, with a tested trend; the best weeks of the year for walking or cycling then and now, the dates of the warm and cold seasons, and the last weeks of one city |
+| **Weather › A year in detail** | every day of a year compared with the normal (mean and 10th-90th percentiles) and with the records of each calendar day before that year, record days starred; or the year's cumulative rainfall against the normal, with the daily rainfall |
+| **Weather › Explore a date** | the weather of any day since 1951 in a city, each value ranked against the same day of every year, the day's records, the days around it; heatwaves and cold waves (Météo-France's percentile method, per city) and dry spells ranked by intensity, one click from their peak day |
+| **Weather › Extremes and records** | city × decade heatmap, then vs now, records, filterable heat episodes; storm days (gusts ≥ 100 km/h) by decade with a tested trend, and the strongest gust of each city |
+| **Weather › Climate ahead** | each city at the official French warming levels (TRACC: +2 °C in 2030, +2.7 °C in 2050, +4 °C in 2100): hot days, very hot days, tropical nights, frost days, rainfall, as the median and range of 7 climate models, labelled as scenarios |
+| **Weather › Data and quality** | pipeline diagram, quality summary, station network, series splicing, ERA5 validation, limitations |
+| **Weather › Pivot table** | cross any dimension (city, year, decade, season, month, département, altitude…) with any measure and aggregation, on 6 datasets up to the 25 million daily records; filters, totals, colour scale, CSV export, and the generated query shown |
 
 ## Pivot table, without client-side SQL
 

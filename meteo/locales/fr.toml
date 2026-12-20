@@ -29,10 +29,9 @@ plotly_terms = ["Télécharger le graphique en PNG", "Télécharger le graphique
 [app]
 title = "Météo Analytics"
 language = "Langue"
-tagline = "Le climat de 20 villes françaises, {start}-{end}, d’après les données ouvertes de Météo-France, et la météo le long de n’importe quelle trace GPS."
+tagline = "La météo le long de n’importe quelle trace GPS, et le climat de 20 villes françaises, {start}-{end}, d’après les données ouvertes de Météo-France."
 no_warehouse = "Les pages climat apparaissent une fois les données construites : lancez `python -m meteo all`."
-section_climate = "Analyse du climat"
-section_tools = "Outils"
+section_weather = "Météo"
 nav_overview = "Vue d’ensemble"
 nav_city = "Explorer une ville"
 nav_year = "Une année en détail"
@@ -41,8 +40,8 @@ nav_extremes = "Extrêmes et records"
 nav_ahead = "Climat à venir"
 nav_quality = "Données et qualité"
 nav_pivot = "Tableau croisé"
-nav_prediction = "Prévision"
-nav_route = "Météo d’un itinéraire"
+nav_prediction = "Prévision météo"
+nav_route = "Trace GPS"
 
 [source]
 note = "Source : {source}{extra}."
