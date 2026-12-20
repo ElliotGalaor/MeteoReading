@@ -107,6 +107,23 @@ def test_a_number_box_keeps_its_value_when_the_language_changes(tmp_path):
     assert at.number_input[0].value == 12
 
 
+HELD_SELECT = HELD.replace('rows = st.multiselect(t("pivot.rows"), ["city", "year"], key="rows")',
+                           'rows = st.selectbox(t("common.indicator"), ["city", "year"], key="rows")').replace(
+    'setdefault("rows", ["city"])', 'setdefault("rows", "city")')
+
+
+def test_a_select_keeps_its_value_when_the_language_changes(tmp_path):
+    """#182: the Extremes "Indicator" select went back to its first option on a language switch."""
+    script = tmp_path / "held_select.py"
+    script.write_text(HELD_SELECT, encoding="utf-8")
+    at = AppTest.from_file(str(script)).run()
+    at.selectbox[0].set_value("year").run()
+    at.session_state["rows"] = None                   # what the browser does to the old widget
+    at.session_state["lang"] = "fr"
+    at.run()
+    assert at.selectbox[0].value == "year"
+
+
 def test_the_page_language_script_follows_the_language(tmp_path):
     """#156: <html lang> must say fr on French pages (it is "en" in Streamlit's static page)."""
     import sys

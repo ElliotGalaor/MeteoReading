@@ -713,9 +713,11 @@ def page_extremes():
     page_header(t("extremes.title"), t("extremes.lead"))
     r = results()
     restore("ext_ind", "indicator", COUNT_INDICATORS[0], valid=lambda v: v in COUNT_INDICATORS)
+    language.restore_after_switch("ext_ind")         # #182: the label changes with the language, the browser drops the value
     if st.session_state.get("ext_ind") not in COUNT_INDICATORS:
         st.session_state["ext_ind"] = COUNT_INDICATORS[0]
     col = st.selectbox(t("common.indicator"), COUNT_INDICATORS, key="ext_ind", format_func=ind_label)
+    language.remember("ext_ind", col)
     publish({"indicator": col})
     scale = RAIN if col in ("frost_days", "heavy_rain_days") else HEAT
 
