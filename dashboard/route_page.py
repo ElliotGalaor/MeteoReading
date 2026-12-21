@@ -64,6 +64,7 @@ from meteo.route_weather import (
     clock_text,
     localize,
     nearby_station_obs,
+    nearest_row,
     read_route,
     summarize,
     track_timezone,
@@ -1131,6 +1132,26 @@ def _draw_track() -> tuple[pd.DataFrame, str] | None:
     return points, drawn_name(activity, points["dist_km"].iloc[-1])
 
 
+def _reading_id(pts: pd.DataFrame) -> tuple:
+    """What a point picked on the profile belongs to: another track or start time makes it stale."""
+    return len(pts), round(float(pts["dist_km"].iloc[-1]), 3), str(pts["local_str"].iloc[0])
+
+
+def _pick_from_profile() -> None:
+    points = st.session_state["route_profile"].selection.points
+    if points:
+        st.session_state["route_pick"] = (st.session_state["route_reading"], float(points[0]["x"]))
+
+
+def _picked_row(pts: pd.DataFrame) -> int | None:
+    """Row of the point picked on the profile chart, None when nothing is picked or the reading has changed."""
+    st.session_state["route_reading"] = _reading_id(pts)
+    pick = st.session_state.get("route_pick")
+    if not pick or pick[0] != st.session_state["route_reading"]:
+        return None
+    return nearest_row(pts["dist_km"], pick[1])
+
+
 def _map(track: Track, pts: pd.DataFrame, tz: str) -> None:
     choice = st.segmented_control(t("route.colour_by"), ["Temperature", "Rain", "Headwind", "Danger", "Comfort"],
                                   default="Temperature", required=True, key="route_colour",
@@ -1140,6 +1161,7 @@ def _map(track: Track, pts: pd.DataFrame, tz: str) -> None:
                         "Headwind": ("headwind", DIVERGING, "km/h"), "Danger": ("danger", HEAT, "/ 100"),
                         "Comfort": ("comfort", RAIN, "/ 100")}[choice]
     vals = pts[col].fillna(0)
+    picked = _picked_row(pts)
     marker = dict(size=13, color=vals, colorscale=scale, colorbar=dict(title=dict(text=unit, side="top"), thickness=12, len=0.6))
     if choice == "Headwind":
         lim = max(abs(vals).max(), 5)
@@ -1166,6 +1188,15 @@ def _map(track: Track, pts: pd.DataFrame, tz: str) -> None:
         fig.add_trace(go.Scattermap(
             lat=arrows["lat"], lon=arrows["lon"], mode="text", text=[wind_arrow(d) for d in arrows["wind_direction_10m"]],
             textfont=dict(size=24, color=INK), customdata=custom[rows], hovertemplate=t("route.map_hover")))
+    if picked is not None:   # a point clicked on the profile: a ring and its reading
+        p = pts.iloc[picked]
+        label = t("route.pick_label", km=num(p["dist_km"], 1), time=p["local_str"], temp=num(p["temperature_2m"], 1))
+        fig.add_trace(go.Scattermap(lat=[p["lat"]], lon=[p["lon"]], mode="markers", marker=dict(size=30, color=INK),
+                                    hoverinfo="skip"))
+        fig.add_trace(go.Scattermap(lat=[p["lat"]], lon=[p["lon"]], mode="markers+text", text=[label],
+                                    textposition="top right", textfont=dict(color=INK, size=13),
+                                    marker=dict(size=20, color=DARK_SURFACE if is_dark() else "#ffffff"),
+                                    hoverinfo="skip"))
     ends = pts.iloc[[0, -1]]
     fig.add_trace(go.Scattermap(lat=ends["lat"], lon=ends["lon"], mode="markers+text",
                                 text=[t("route.map_start"), t("route.map_finish")],
@@ -1286,9 +1317,14 @@ def _profile(track: Track, pts: pd.DataFrame, ens=None) -> None:
     for title in rows:
         fig.update_annotations(selector=dict(text=title), font=dict(size=13, color=INK2), x=0, xanchor="left")
     fig.update_layout(bargap=0.3, hovermode="closest", showlegend=show_pollen)
+    fig.update_traces(unselected=dict(marker=dict(opacity=1)))   # a click marks the map, it does not dim the profile
     chart(fig, 220 * len(rows), t("route.profile"),
           t("route.profile_sub") + (t("route.profile_sub_ens") if ens is not None else "")
-          + (t("route.night_note") if night else ""), source=t("source.route_csv", models=t("route.models")))
+          + (t("route.night_note") if night else ""), source=t("source.route_csv", models=t("route.models")),
+          select=("route_profile", _pick_from_profile))
+    if _picked_row(pts) is not None:
+        st.button(t("route.pick_clear"), key="route_pick_clear", icon=":material/close:",
+                  on_click=lambda: st.session_state.pop("route_pick", None))
 
 
 def _table(pts: pd.DataFrame, ens=None) -> None:

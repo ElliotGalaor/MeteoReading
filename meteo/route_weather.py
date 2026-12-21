@@ -271,6 +271,12 @@ def arrow_rows(n: int, count: int = 12) -> list[int]:
     return sorted({round(i * (n - 1) / (count - 1)) for i in range(count)})
 
 
+def nearest_row(dist_km, km: float) -> int:
+    """Row number of the point whose distance from the start is closest to `km` (the first one on a tie)."""
+    d = np.abs(np.asarray(dist_km, dtype=float) - km)
+    return int(np.nanargmin(d))
+
+
 def condition(code) -> str:
     """Name of a WMO weather code in the current language."""
     if code is None or pd.isna(code) or int(code) not in WEATHER_CODES:
