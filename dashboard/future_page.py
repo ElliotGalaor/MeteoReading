@@ -30,6 +30,14 @@ def _value(v: float, unit: str, digits: int = 0) -> str:
     return f"{_number(v, unit, digits)} {unit}"
 
 
+def _trace(unit: str, color: str, **kw):
+    """Bars are read by their length, so they start at zero. The mean temperature axis is cut to the data range: its
+    values are dots, not bars, which would exaggerate the warming (#192)."""
+    if unit == "°C":
+        return go.Scatter(mode="markers", marker=dict(color=color, size=13), **kw)
+    return go.Bar(marker_color=color, width=0.55, **kw)
+
+
 def _spread(low: float, high: float, unit: str) -> str:
     """The models' range at the last warming level. The annual mean warming is the TRACC level itself (the models
     only split it between seasons): no range. A count whose range rounds to one number gets a decimal (#80)."""
@@ -76,16 +84,17 @@ def page_future():
             labels = [_period(p) for p in d.index]
             observed = d.index.isin([old_label, recent_label])
             fig = go.Figure()
-            fig.add_bar(x=[lb for lb, o in zip(labels, observed, strict=True) if o], y=d["median"][observed],
-                        marker_color=SERIES[0], name=t("ahead.measured"), width=0.55,
-                        hovertemplate=t("ahead.hover_measured"))
+            fig.add_trace(_trace(unit, x=[lb for lb, o in zip(labels, observed, strict=True) if o],
+                                 y=d["median"][observed], color=SERIES[0], name=t("ahead.measured"),
+                                 hovertemplate=t("ahead.hover_measured")))
             f = d[~observed]
-            fig.add_bar(x=[lb for lb, o in zip(labels, observed, strict=True) if not o], y=f["median"],
-                        marker_color=WARM, name=t("ahead.scenario"), width=0.55,
-                        error_y=dict(type="data", symmetric=False, array=(f["high"] - f["median"]).to_numpy(),
-                                     arrayminus=(f["median"] - f["low"]).to_numpy(), color="#52514e", thickness=1.5,
-                                     width=6),
-                        customdata=f[["low", "high"]].to_numpy(), hovertemplate=t("ahead.hover_scenario"))
+            fig.add_trace(_trace(unit, x=[lb for lb, o in zip(labels, observed, strict=True) if not o],
+                                 y=f["median"], color=WARM, name=t("ahead.scenario"),
+                                 error_y=dict(type="data", symmetric=False,
+                                              array=(f["high"] - f["median"]).to_numpy(),
+                                              arrayminus=(f["median"] - f["low"]).to_numpy(), color="#52514e",
+                                              thickness=1.5, width=6),
+                                 customdata=f[["low", "high"]].to_numpy(), hovertemplate=t("ahead.hover_scenario")))
             unit_text = unit if unit != "days" else t("ahead.days_per_year")
             fig.update_layout(showlegend=False, bargap=0.3, xaxis=dict(type="category", categoryorder="array",
                                                                        categoryarray=labels),

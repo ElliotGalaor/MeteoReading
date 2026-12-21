@@ -311,3 +311,12 @@ def test_days_around_gives_the_usual_range_and_follows_the_window():
     assert len(days_around(d, day, (1961, 1990), 90)) == 181
     end = days_around(d, pd.Timestamp("2000-12-20"), (1961, 1990), 30)
     assert end["date"].max() == pd.Timestamp("2000-12-31") and len(end) == 42
+
+
+def test_climate_ahead_temperature_is_not_drawn_as_bars(monkeypatch):
+    """The mean temperature axis is cut to the data, so it uses dots; counts and rain keep bars from zero (#192)."""
+    monkeypatch.syspath_prepend("dashboard")
+    import future_page
+    assert future_page._trace("°C", "#000", x=["a"], y=[12.0]).type == "scatter"
+    assert future_page._trace("days", "#000", x=["a"], y=[3.0]).type == "bar"
+    assert future_page._trace("mm", "#000", x=["a"], y=[3.0]).type == "bar"
