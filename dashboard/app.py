@@ -17,7 +17,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
-from year_compare import NO_COMPARISON, compare_select
+from year_compare import NO_COMPARISON, compare_select, periods
 from year_peaks import peak_days, peak_label
 
 import language
@@ -80,6 +80,7 @@ from ui import (
     rejected_reason,
     rejected_values,
     results,
+    rgba,
     rolling,
     save_stripes_button,
     signed,
@@ -219,7 +220,15 @@ def page_overview():
                                 t("overview.csv_lat"): m["lat"], t("overview.csv_lon"): m["lon"],
                                 t("overview.csv_slope"): m["slope"].round(3),
                                 t("overview.csv_delta", old=period(OLD), recent=period(RECENT)): m["delta"].round(3)})
-        chart(fig, 440, t("overview.map_title"), t("overview.map_sub"), margin=dict(l=0, r=0, b=60), data=map_csv)
+        event = chart(fig, 440, t("overview.map_title"), t("overview.map_sub"), margin=dict(l=0, r=0, b=60),
+                      data=map_csv, select_key="overview_map")
+        # A click on a city leads to its page (#154)
+        points = event.selection.points if event else []
+        if points and "customdata" in points[0]:
+            city, slope = points[0]["customdata"][0], float(points[0]["customdata"][1])
+            st.markdown(t("overview.map_pick", city=city, slope=signed(slope, 2)))
+            if st.button(t("overview.explore_city", city=city), icon=":material/location_city:", key="map_explore"):
+                open_city(city)
 
     st.subheader(t("overview.lately"))
     lately_panel(CITIES, t("overview.lately_mean"))
@@ -498,6 +507,8 @@ def page_year():
     restore("year_view", "view", "one", valid=lambda v: v in ("one", "all"))
     restore("year_compare", "compare", parse=lambda v: v if v == "all" else int(v),
             valid=lambda v: v == "all" or v in years)
+    groups = periods(START, REF, last_year)
+    restore("year_periods", "periods", list(groups), multi=True, valid=lambda v: set(v) <= set(groups))
     f = st.columns([2, 1.4, 1.6, 3])
     city = f[0].selectbox(t("common.city"), CITIES, key="year_city")
     year = f[1].selectbox(t("common.year"), years, key="year_year",
@@ -514,8 +525,11 @@ def page_year():
     if var != "Rainfall":
         view = st.segmented_control(t("year.view"), ["one", "all"], required=True, key="year_view",
                                     format_func=lambda v: t(f"year.view_{v}")) or "one"
+    shown = st.session_state.get("year_periods") or []
     publish({"city": city, "year": year, "variable": var.lower(), "compare": None if var == "Rainfall" or view == "all" else compare,
-             "ref": None if ref == REF else period(ref), "view": view if view == "all" else None})
+             "ref": None if ref == REF else period(ref), "view": view if view == "all" else None,
+             "periods": None if compare != "all" or var == "Rainfall" or view == "all" or set(shown) == set(groups)
+             else [g for g in groups if g in shown]})
     d = d_all[d_all["city"] == city]
     if var == "Rainfall":
         _year_rain(city, year, d, ref)
@@ -527,6 +541,10 @@ def page_year():
         return
     col = {"Maximum": "tx", "Minimum": "tn", "Mean": "tmean"}[var]
     variable = t(f"year.temp_{var}")          # "maximum temperature"
+    if compare == "all":                      # which groups of years are drawn behind the chosen year (#164)
+        st.pills(t("year.periods"), list(groups), selection_mode="multi", key="year_periods",
+                 format_func=lambda g: t("year.period_years", first=groups[g][0], last=groups[g][1]),
+                 help=t("year.periods_help"))
     months = words("fmt.months_short")
 
     clim = doy_clim(city, col, ref)
@@ -580,7 +598,7 @@ def page_year():
     fig.add_scatter(x=ref_dates, y=clim["mean"], mode="lines", line=dict(color=MUTED, width=1.6),
                     name=t("common.normal_of", first=ref[0], last=ref[1]), hoverinfo="skip")
     if compare is not None:
-        _compare_traces(fig, d, col, year, compare)
+        _compare_traces(fig, d, col, year, compare, groups)
     fig.add_scatter(x=yr["date"], y=yr[col], mode="lines", line=dict(color=INK, width=1.6), name=str(year),
                     customdata=np.stack([yr["mean"], yr["anom"]], axis=1), hovertemplate=t("year.year_hover"))
     hot, cold = yr[yr[col] > yr["p90"]], yr[yr[col] < yr["p10"]]
@@ -638,18 +656,31 @@ def _year_grid(city: str, d: pd.DataFrame, col: str, var: str, ref: tuple[int, i
                                                                     t("year.csv_gap")]])
 
 
-def _compare_traces(fig: go.Figure, d: pd.DataFrame, col: str, year: int, compare) -> None:
-    """Behind the chosen year: a second year as a thinner coloured line, or every other year as thin grey lines
-    (one legend entry for all of them, the hover names the nearest year)."""
+# The colour of each group of years behind the chosen year (#164): the old climate neutral, the reference period
+# cool, the years after it warm, so the recent bundle of lines reads as the warmer one
+PERIOD_COLOURS = {"before": (MUTED, 0.30), "ref": (SERIES[0], 0.30), "after": (WARM, 0.55)}
+
+
+def _compare_traces(fig: go.Figure, d: pd.DataFrame, col: str, year: int, compare,
+                    groups: dict[str, tuple[int, int]]) -> None:
+    """Behind the chosen year: a second year as a thinner coloured line, or every other year as a thin line coloured
+    by its group of years (one legend entry per group, the hover names the nearest year). Groups the reader hid
+    (`year_periods`) are left out."""
     others = [y for y in range(START, int(d["date"].dt.year.max()) + 1) if y != year] if compare == "all" else [compare]
     curves = year_curves(d, col, others, year)
     hover = t("year.compare_hover")
     if compare == "all":
-        grey = dict(color="rgba(128,128,128,0.35)", width=0.8)
-        fig.add_scatter(x=[None], y=[None], mode="lines", line=grey, name=t("year.compare_others"), hoverinfo="skip")
-        for y, c in curves.groupby("year"):
-            fig.add_scatter(x=c["date"], y=c["value"], mode="lines", line=grey, name=str(y), showlegend=False,
-                            hovertemplate=hover)
+        shown = st.session_state.get("year_periods") or []
+        for g, (lo, hi) in groups.items():
+            if g not in shown:
+                continue
+            colour, alpha = PERIOD_COLOURS[g]
+            line = dict(color=rgba(colour, alpha), width=0.8)
+            fig.add_scatter(x=[None], y=[None], mode="lines", line=dict(color=rgba(colour, 0.8), width=2),
+                            name=t("year.period_years", first=lo, last=hi), hoverinfo="skip")
+            for y, c in curves[curves["year"].between(lo, hi)].groupby("year"):
+                fig.add_scatter(x=c["date"], y=c["value"], mode="lines", line=line, name=str(y), showlegend=False,
+                                hovertemplate=hover)
     elif not curves.empty:
         fig.add_scatter(x=curves["date"], y=curves["value"], mode="lines", line=dict(color=SERIES[0], width=1.2),
                         name=str(compare), hovertemplate=hover)
@@ -995,13 +1026,24 @@ def _old_route_address():
 
 
 old_route = st.Page(_old_route_address, title=t("app.nav_route"), url_path="route", visibility="hidden")
+city_page = st.Page(page_city, title=t("app.nav_city"), icon=":material/location_city:", url_path="city")
+
+
+def open_city(city: str) -> None:
+    """Opens "Explore a city" with this city alone (from the overview map, #154). st.switch_page empties the address
+    and the page lost the language chosen in the sidebar: the language goes in the new address, read again as a link."""
+    st.session_state["city_sel"] = [city]
+    st.session_state.pop(language.MARKER, None)
+    st.switch_page(city_page, query_params={"lang": st.session_state.get("lang") or language.browser_language()})
+
+
 if warehouse_ready():
     nav = st.navigation({
         "": [route, st.Page(page_projection, title=t("app.nav_prediction"), icon=":material/online_prediction:",
                             url_path="prediction"), old_route],
         t("app.section_weather"): [
             st.Page(page_overview, title=t("app.nav_overview"), icon=":material/thermostat:", url_path="overview"),
-            st.Page(page_city, title=t("app.nav_city"), icon=":material/location_city:", url_path="city"),
+            city_page,
             st.Page(page_year, title=t("app.nav_year"), icon=":material/calendar_month:", url_path="year"),
             st.Page(page_date, title=t("app.nav_date"), icon=":material/event:", url_path="date"),
             st.Page(page_extremes, title=t("app.nav_extremes"), icon=":material/local_fire_department:",

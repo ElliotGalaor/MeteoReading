@@ -309,9 +309,11 @@ def rain_axis(fig: go.Figure) -> None:
 
 
 def chart(fig: go.Figure, height: int = 420, title: str | None = None, subtitle: str | None = None,
-          margin: dict | None = None, data: pd.DataFrame | None = None, source: str | None = None) -> None:
+          margin: dict | None = None, data: pd.DataFrame | None = None, source: str | None = None,
+          select_key: str | None = None):
     """Title and subtitle in HTML above the chart (they wrap on small screens), the chart, then the download of its
-    data. `data` replaces the table read from the figure; `source` replaces the Météo-France source in the file."""
+    data. `data` replaces the table read from the figure; `source` replaces the Météo-France source in the file.
+    With `select_key`, a click on a point reruns the page and the selection is returned."""
     if title:
         sub = f"<div class='chart-sub'>{subtitle}</div>" if subtitle else ""
         st.markdown(f"<div class='chart-title'>{title}</div>{sub}", unsafe_allow_html=True)
@@ -319,8 +321,10 @@ def chart(fig: go.Figure, height: int = 420, title: str | None = None, subtitle:
     fig.update_layout(height=height, margin={"t": 40 if has_legend else 12, **(margin or {})},
                       separators=t("fmt.plotly_separators"))
     _date_axes(fig)
-    st.plotly_chart(themed(fig), theme=None, config=plotly_config(title))
+    select = dict(key=select_key, on_select="rerun", selection_mode="points") if select_key else {}
+    event = st.plotly_chart(themed(fig), theme=None, config=plotly_config(title), **select)
     downloads(fig, title, subtitle, data, source)
+    return event if select_key else None
 
 
 # --- Data behind the charts ---------------------------------------------------------

@@ -59,6 +59,16 @@ def test_every_run_sends_the_widget_values_to_the_browser(tmp_path):
         assert widget.proto.set_value, widget
 
 
+def test_a_choice_made_on_another_page_opens_this_one(tmp_path):
+    """#154: the overview map sets the city before it opens "Explore a city"; the page keeps it, not its default."""
+    script = tmp_path / "page.py"
+    script.write_text(PAGE, encoding="utf-8")
+    at = AppTest.from_file(str(script))
+    at.session_state["cities"] = ["Brest"]
+    at.run()
+    assert at.multiselect[0].value == ["Brest"] and at.query_params["cities"] in (["Brest"], "Brest")
+
+
 def test_the_choices_are_written_to_the_address(tmp_path):
     at = page(tmp_path)
     at.selectbox[0].select("Brest").run()
