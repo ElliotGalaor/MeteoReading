@@ -22,7 +22,7 @@ if str(ROOT) not in sys.path:
 from meteo import i18n  # noqa: E402
 from meteo.config import load_config  # noqa: E402
 from meteo.fmt import num, pct, percent, pvalue, signed  # noqa: E402,F401
-from meteo.i18n import fmt_date, lang, listing, ordinal, plural, t, words  # noqa: E402,F401
+from meteo.i18n import date_input_format, fmt_date, lang, listing, ordinal, plural, t, words  # noqa: E402,F401
 from meteo.palette import (  # noqa: E402,F401
     AXIS,
     COOL,
