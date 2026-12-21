@@ -59,6 +59,19 @@ def trend(x, y, per: float = 10.0) -> Trend:
     )
 
 
+def trend_line(x, y) -> tuple[list[float], list[float]] | None:
+    """The two end points (first and last x) of the OLS line whose slope `trend` reports, to draw it under the
+    figure (#149); None when the series is too short for a trend."""
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    mask = ~(np.isnan(x) | np.isnan(y))
+    x, y = x[mask], y[mask]
+    if len(x) < 10:
+        return None
+    ols = stats.linregress(x, y)
+    ends = [float(x.min()), float(x.max())]
+    return ends, [float(ols.intercept + ols.slope * e) for e in ends]
+
+
 def anomalies(df: pd.DataFrame, cols: list[str], ref: tuple[int, int],
               by: str | list[str] = "city", time: str = "year", relative: bool = False) -> pd.DataFrame:
     """Difference between each value and the mean of its group over the reference period.

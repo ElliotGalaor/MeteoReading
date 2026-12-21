@@ -53,6 +53,18 @@
 		file_server
 	}
 
+	# A page opened at its own address (/city, /year...) asks for /city/_stcore/health and /city/_stcore/host-config,
+	# which Streamlit only serves at /_stcore/...: without this, two 404s in the console on every page (#92). The
+	# metrics stay hidden: /<page>/_stcore/metrics is not rewritten, and Streamlit answers 404 there.
+	@page_stcore {
+		path_regexp page_stcore ^/[^/]+/(_stcore/.+)$
+		not path */_stcore/metrics
+	}
+	handle @page_stcore {
+		rewrite * /{re.page_stcore.1}
+		reverse_proxy 127.0.0.1:8501
+	}
+
 	handle {
 		reverse_proxy 127.0.0.1:8501
 	}

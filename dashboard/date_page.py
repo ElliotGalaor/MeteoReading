@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import date
 
 import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
@@ -17,6 +18,7 @@ from meteo.episodes import (
     dry_spells,
     episodes,
     rank_text,
+    same_day,
     step_day,
 )
 from share import publish, restore
@@ -35,6 +37,7 @@ from ui import (
     num,
     number,
     page_header,
+    rgba,
     source_note,
     styled,
     t,
@@ -43,6 +46,8 @@ from ui import (
 
 CITIES = [c.name for c in CFG.cities]
 KINDS = ["Heatwaves", "Cold waves", "Dry spells"]   # codes; shown with t("date.kind_…")
+WINDOWS = [10, 30, 90]                              # days shown before and after the day (#179)
+EVERY = ["tx", "tn", "rr"]                          # the variable of the "every year" chart (#165)
 
 
 @st.cache_data(show_spinner=False)
@@ -72,6 +77,37 @@ def _go_to_day(step: int | None, first: date, last: date) -> None:
     st.session_state["date_day"] = step_day(st.session_state["date_day"], step, first, last)
 
 
+def _every_year(d: pd.DataFrame, day: pd.Timestamp, ctx: dict, label: str, city: str) -> None:
+    """The chosen calendar day in every year (#165): one bar per year, the chosen year in colour, the record
+    starred, the normal of that day dotted. It shows what the rank under the tiles says."""
+    every = choice_control(t("date.every_variable"), EVERY, required=True, key="date_every",
+                           format_func=lambda c: t("date.rain") if c == "rr" else t(f"date.{c}")) or EVERY[0]
+    same = same_day(d, day).dropna(subset=[every]).copy()
+    if same.empty:
+        return
+    same["year"] = pd.to_datetime(same["date"]).dt.year
+    info, colour = ctx[every], SERIES[1] if every == "tx" else SERIES[0]
+    name = t("date.rain") if every == "rr" else t(f"date.{every}")
+    fig = go.Figure()
+    fig.add_bar(x=same["year"], y=same[every], name=name, meta={"csv": name},
+                marker_color=[colour if y == day.year else rgba(colour, 0.35) for y in same["year"]],
+                hovertemplate=t("date.every_hover", unit=info["unit"]))
+    if "record" in info:
+        low = every == "tn" and info["record"] < 0
+        fig.add_scatter(x=[info["record_year"]], y=[info["record"]], mode="markers+text", name=t("date.every_record"),
+                        marker=dict(symbol="star", size=15, color=colour, line=dict(width=1, color=MUTED)),
+                        text=[t("date.every_record")], textposition="bottom center" if low else "top center",
+                        hovertemplate=t("date.every_hover", unit=info["unit"]))
+    normal = same.loc[same["year"].between(*REF), every].mean()
+    if pd.notna(normal):
+        fig.add_hline(y=normal, line=dict(color=MUTED, width=1.2, dash="dot"),
+                      annotation_text=t("date.every_normal", first=REF[0], last=REF[1]),
+                      annotation_position="top left", annotation_font_color=MUTED)
+    fig.update_layout(showlegend=False, bargap=0.15, yaxis_title=info["unit"], xaxis=dict(tickformat="d"))
+    chart(fig, 340, t("date.every_title", day=label, city=city),
+          t("date.every_sub", start=START, year=day.year, first=REF[0], last=REF[1]))
+
+
 def page_date():
     page_header(t("date.title"), t("date.lead", start=START))
     if st.session_state.pop("date_scroll_top", False):
@@ -89,6 +125,8 @@ def page_date():
             st.session_state["date_outside"] = asked
         return shown
     restore("date_day", "date", date(2003, 8, 12), parse=nearest)
+    restore("date_window", "window", WINDOWS[0], parse=int, valid=lambda v: v in WINDOWS)
+    restore("date_every", "every", EVERY[0], valid=lambda v: v in EVERY)
     if st.session_state["date_day"] > last:
         st.session_state["date_day"] = last
     if (asked := st.session_state.pop("date_outside", None)) is not None:
@@ -106,7 +144,9 @@ def page_date():
                on_click=_go_to_day, args=(1, first, last), disabled=day >= last)
     nav.button(t(f"date.latest_day{short}"), icon=":material/last_page:", key="date_latest", on_click=_go_to_day,
                args=(None, first, last), disabled=day >= last)
-    publish({"city": city, "date": day.isoformat()})
+    window, every = st.session_state.get("date_window"), st.session_state.get("date_every")
+    publish({"city": city, "date": day.isoformat(), "window": None if window == WINDOWS[0] else window,
+             "every": None if every == EVERY[0] else every})
     day = pd.Timestamp(day)
     d = table("city_daily")
     d = d[d["city"] == city]
@@ -128,23 +168,35 @@ def page_date():
     st.markdown(f"<div class='finding'>{t('date.records', day=label, city=city, start=START, records=' · '.join(rec))}"
                 "</div>", unsafe_allow_html=True)
 
-    win = days_around(d, day, REF)
+    half = choice_control(t("date.window"), WINDOWS, required=True, key="date_window",
+                          format_func=lambda n: t("date.window_days", n=n)) or WINDOWS[0]
+    win = days_around(d, day, REF, half)
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.08, row_heights=[0.7, 0.3])
     for col, colour in (("tx", SERIES[1]), ("tn", SERIES[0])):
         name, word = t(f"date.{col}"), t(f"date.{col}_word")
+        # The usual range (10th to 90th percentile) behind the normal, without a tooltip of its own (#178)
+        fig.add_scatter(x=win["date"], y=win[f"{col}_p90"], mode="lines", line=dict(width=0), hoverinfo="skip",
+                        showlegend=False, legendgroup=f"{col}_range", name=t("date.csv_p90", name=name),
+                        meta={"csv": t("date.csv_p90", name=name)}, row=1, col=1)
+        fig.add_scatter(x=win["date"], y=win[f"{col}_p10"], mode="lines", line=dict(width=0), fill="tonexty",
+                        fillcolor=rgba(colour, 0.16), hoverinfo="skip", legendgroup=f"{col}_range",
+                        name=t("date.range_name", name=name), meta={"csv": t("date.csv_p10", name=name)}, row=1, col=1)
         fig.add_scatter(x=win["date"], y=win[f"{col}_normal"], mode="lines", line=dict(color=colour, width=1, dash="dot"),
                         name=t("date.normal_name", name=name), hovertemplate=t("date.normal_hover", word=word),
                         row=1, col=1)
-        fig.add_scatter(x=win["date"], y=win[col], mode="lines+markers", line=dict(color=colour, width=2.2),
-                        marker=dict(size=7), name=name, hovertemplate=t("date.value_hover", word=word), row=1, col=1)
+        # Markers only on the short window: on 60 or 180 days they hide the line
+        fig.add_scatter(x=win["date"], y=win[col], mode="lines+markers" if half == WINDOWS[0] else "lines",
+                        line=dict(color=colour, width=2.2 if half == WINDOWS[0] else 1.6), marker=dict(size=7),
+                        name=name, hovertemplate=t("date.value_hover", word=word), row=1, col=1)
     fig.add_bar(x=win["date"], y=win["rr"], marker_color=SERIES[0], name=t("date.rain"), showlegend=False,
                 hovertemplate=t("date.rain_hover"), row=2, col=1)
     fig.add_vline(x=day, line=dict(color=MUTED, width=1, dash="dash"))
     fig.update_yaxes(title_text="°C", row=1, col=1)
     fig.update_yaxes(title_text="mm", rangemode="tozero", row=2, col=1)
     fig.update_layout(hovermode="x unified", bargap=0.2)
-    chart(fig, 460, t("date.chart_title", city=city, date=fmt_date(day)),
+    chart(fig, 460, t("date.chart_title", city=city, date=fmt_date(day), n=half),
           t("date.chart_sub", first=REF[0], last=REF[1]))
+    _every_year(d, day, ctx, label, city)
 
     st.subheader(t("date.episodes"))
     # the selector gets a full-width row: in a 2/5 column its French labels are wider than the column (#157)

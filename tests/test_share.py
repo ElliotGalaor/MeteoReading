@@ -47,6 +47,28 @@ def test_bad_values_fall_back_to_the_defaults(tmp_path):
     assert at.number_input[0].value == 2022
 
 
+def test_every_run_sends_the_widget_values_to_the_browser(tmp_path):
+    """#115, #122, #130, #132, #138, #140, #161, #185: on a first visit the browser may only see a later run's
+    widgets (the width probe asks for a new run while the first one draws). A value kept in the session but not sent
+    with the widget left the browser on the widget's own default (the first option, an empty picker), and the next
+    click sent that default back."""
+    at = page(tmp_path, city="Lyon")
+    at.run()                                        # the run the browser sees
+    assert at.selectbox[0].value == "Lyon" and at.multiselect[0].value == ["Paris"]
+    for widget in (at.selectbox[0], at.multiselect[0], at.number_input[0]):
+        assert widget.proto.set_value, widget
+
+
+def test_a_choice_made_on_another_page_opens_this_one(tmp_path):
+    """#154: the overview map sets the city before it opens "Explore a city"; the page keeps it, not its default."""
+    script = tmp_path / "page.py"
+    script.write_text(PAGE, encoding="utf-8")
+    at = AppTest.from_file(str(script))
+    at.session_state["cities"] = ["Brest"]
+    at.run()
+    assert at.multiselect[0].value == ["Brest"] and at.query_params["cities"] in (["Brest"], "Brest")
+
+
 def test_the_choices_are_written_to_the_address(tmp_path):
     at = page(tmp_path)
     at.selectbox[0].select("Brest").run()

@@ -7,7 +7,7 @@ import pytest
 
 from meteo.download import discover_resources
 from meteo.fmt import num, signed, verdict
-from meteo.stats import anomalies, composite, daily_outliers, record_counts, seasonal, trend
+from meteo.stats import anomalies, composite, daily_outliers, record_counts, seasonal, trend, trend_line
 
 
 def test_trend_recovers_the_slope():
@@ -24,6 +24,18 @@ def test_no_trend_in_noise():
     rng = np.random.default_rng(1)
     t = trend(np.arange(1951, 2026), rng.normal(0, 1, 75))
     assert not t.significant
+
+
+def test_trend_line_has_the_slope_the_trend_reports():
+    """#149: the dashed line on the city chart is the same trend as the figure under it."""
+    years = np.arange(1951, 2026)
+    rng = np.random.default_rng(1)
+    values = 12 + 0.03 * (years - 1951) + rng.normal(0, 0.4, len(years))
+    values[5] = np.nan
+    (x0, x1), (y0, y1) = trend_line(years, values)
+    assert (x0, x1) == (1951, 2025)
+    assert (y1 - y0) / (x1 - x0) * 10 == pytest.approx(trend(years, values).slope)
+    assert trend_line(years[:9], values[:9]) is None      # too short: no line, as the figure says "too short"
 
 
 def test_trend_rejects_short_series():

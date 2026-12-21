@@ -76,7 +76,7 @@ from meteo.vigilance import api_key as vigilance_key
 from meteo.vigilance import covered_until as vigilance_until
 from meteo.vigilance import fetch as fetch_vigilance
 from meteo.vigilance import parse as parse_vigilance
-from share import from_link, publish, restore
+from share import from_link, hold, publish, restore
 from ui import (
     AXIS,
     COOL,
@@ -458,8 +458,8 @@ def page_route():
         else:
             c1, c2 = st.columns(2)
             today = date.today()
-            st.session_state.setdefault("route_day", today + timedelta(days=1))
-            st.session_state.setdefault("route_hour", time(9, 0))
+            hold("route_day", today + timedelta(days=1))
+            hold("route_hour", time(9, 0))
             if st.session_state["route_day"] > today + timedelta(days=FORECAST_FUTURE_DAYS):
                 st.session_state["route_day"] = today + timedelta(days=FORECAST_FUTURE_DAYS)
             day = c1.date_input(t("route.departure_date"), max_value=today + timedelta(days=FORECAST_FUTURE_DAYS),
@@ -477,7 +477,7 @@ def page_route():
                         st.session_state[speed_key] = float(sp)
                 except ValueError:
                     pass
-            st.session_state.setdefault(speed_key, float(preset["speed"]))
+            hold(speed_key, float(preset["speed"]))
             speed = c4.number_input(t("route.speed"), 1.0, 150.0, step=0.5, key=speed_key, format="%g",
                                     help=t("route.speed_help"))
             # Default: the time zone where the track starts (a 09:00 departure in Tokyo is 09:00 Tokyo time)

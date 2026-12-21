@@ -167,12 +167,14 @@ def step_day(day, step: int | None, first, last):
 
 
 def days_around(daily: pd.DataFrame, day, ref: tuple[int, int], half: int = 10) -> pd.DataFrame:
-    """The days around `day` with the normals of TX and TN (smoothed over ±15 days)."""
+    """The `half` days before and after `day` (cut at the ends of the data) with the normals of TX and TN and their
+    usual range, the 10th to 90th percentile (#178), all smoothed over ±15 days."""
     day = pd.Timestamp(day)
     dates = pd.to_datetime(daily["date"])
     win = daily[((dates >= day - pd.Timedelta(days=half)) & (dates <= day + pd.Timedelta(days=half))).to_numpy()].copy()
     win["doy"] = day_of_year(win["date"]).to_numpy()
     for col in ("tx", "tn"):
-        clim = doy_climatology(daily, col, ref).set_index("doy")["mean"]
-        win[f"{col}_normal"] = win["doy"].map(clim).to_numpy()
+        clim = doy_climatology(daily, col, ref).set_index("doy")
+        for stat, name in (("mean", "normal"), ("p10", "p10"), ("p90", "p90")):
+            win[f"{col}_{name}"] = win["doy"].map(clim[stat]).to_numpy()
     return win.drop(columns="doy")

@@ -58,3 +58,14 @@ def test_the_select_is_disabled_in_the_all_years_view_and_says_why(tmp_path):
     assert box.disabled is True
     assert box.value == "all"
     assert box.help == "Only available in the One year view"
+
+
+def test_the_other_years_fall_into_three_groups():
+    """#164: before the reference period, the reference period, after it; an empty group is left out."""
+    import sys
+    sys.path.insert(0, str(DASHBOARD))
+    from year_compare import periods
+
+    assert periods(1951, (1991, 2020), 2026) == {"before": (1951, 1990), "ref": (1991, 2020), "after": (2021, 2026)}
+    assert list(periods(1951, (1991, 2020), 2020)) == ["before", "ref"]
+    assert periods(1951, (1961, 1990), 2026)["before"] == (1951, 1960)
