@@ -38,6 +38,11 @@ def set_provider(provider: Callable[[], str | None] | None) -> None:
     _provider = provider
 
 
+def date_input_format() -> str:
+    """The format of a date field: day first in French, year first in English (12/08 reads two ways there, #188)."""
+    return "DD/MM/YYYY" if lang() == "fr" else "YYYY-MM-DD"
+
+
 def lang() -> str:
     if _provider is not None:
         try:

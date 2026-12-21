@@ -93,6 +93,7 @@ from ui import (
     _connect,
     chart,
     csv_bytes,
+    date_input_format,
     date_text,
     fmt_date,
     is_dark,
@@ -463,7 +464,7 @@ def page_route():
             if st.session_state["route_day"] > today + timedelta(days=FORECAST_FUTURE_DAYS):
                 st.session_state["route_day"] = today + timedelta(days=FORECAST_FUTURE_DAYS)
             day = c1.date_input(t("route.departure_date"), max_value=today + timedelta(days=FORECAST_FUTURE_DAYS),
-                                key="route_day", format="DD/MM/YYYY", help=t("route.departure_date_help"))
+                                key="route_day", format=date_input_format(), help=t("route.departure_date_help"))
             hour = c2.time_input(t("route.departure_time"), step=900, key="route_hour")
             c3, c4, c5 = st.columns(PLAN_COLUMNS)
             activity = c3.selectbox(t("seasons.activity"), options, index=options.index(guessed),

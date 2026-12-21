@@ -98,3 +98,16 @@ def test_pivot_partial_decade_note_uses_the_singular_for_one_year(french):
     i18n.set_provider(lambda: "en")
     assert t("pivot.partial_decade", decade=2020, years=plural("pivot.n_years", 1)) == "the 2020s hold 1 year"
     assert plural("pivot.n_years", 9) == "9 years"
+
+
+def test_the_date_field_format_follows_the_language():
+    """#188: 12/08/2003 reads two ways in English, so only French keeps day/month/year."""
+    from meteo import i18n
+    before = i18n._provider
+    try:
+        i18n.set_provider(lambda: "fr")
+        assert i18n.date_input_format() == "DD/MM/YYYY"
+        i18n.set_provider(lambda: "en")
+        assert i18n.date_input_format() == "YYYY-MM-DD"
+    finally:
+        i18n.set_provider(before)
