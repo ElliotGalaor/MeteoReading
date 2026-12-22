@@ -243,6 +243,18 @@ def is_narrow(px: int = NARROW_PX) -> bool:
     return width < px if width else is_phone()
 
 
+def date_field(container, label: str, key: str, **kwargs):
+    """A date field whose format follows the language (#194). Streamlit keeps showing the first format of a widget
+    that keeps its key, so the widget gets a key per language and `key` stays the value the pages read and set: it is
+    copied to the widget when a page changed it (a button, a link), and the widget's value is copied back."""
+    widget, synced = f"{key}__{lang()}", f"{key}__synced"
+    if widget not in st.session_state or st.session_state.get(synced) != st.session_state.get(key):
+        st.session_state[widget] = st.session_state[key]
+    value = container.date_input(label, key=widget, format=date_input_format(), **kwargs)
+    st.session_state[key] = st.session_state[synced] = value
+    return value
+
+
 def choice_control(label: str, options, narrow: bool | None = None, **kwargs):
     """A single-choice button row that wraps onto several lines on a narrow screen (a segmented control stays on one
     line and is clipped when its labels are long, #113)."""
