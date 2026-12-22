@@ -407,3 +407,14 @@ def test_sample_names_follow_the_page_language():
         assert _sample_label(path, "x") == "Paris to Versailles by bike (simplified)"
     finally:
         i18n._provider = old
+
+
+def test_nearest_row_finds_the_point_clicked_on_the_profile():
+    """#150: a click on the profile gives a distance in km; the map marks the reading closest to it."""
+    from meteo.route_weather import nearest_row
+    km = pd.Series([0.0, 10.4, 20.8, 31.2])
+    assert nearest_row(km, 0) == 0
+    assert nearest_row(km, 12) == 1
+    assert nearest_row(km, 16) == 2
+    assert nearest_row(km, 99) == 3
+    assert nearest_row(km, 5.2) == 0   # a tie goes to the first point
