@@ -135,3 +135,32 @@ def test_the_page_language_script_follows_the_language(tmp_path):
     assert "document.documentElement.lang = 'en'" in language.page_language_script("en")
     app = (DASHBOARD / "app.py").read_text(encoding="utf-8")
     assert app.index("language.setup()") < app.index("language.mark_page_language()")
+
+
+DATE_FIELD = f"""
+import sys
+sys.path.insert(0, {str(DASHBOARD)!r})
+import datetime
+import streamlit as st
+import language
+from ui import date_field
+language.setup()
+st.session_state.setdefault("day", datetime.date(2003, 8, 12))
+date_field(st, "Date", "day")
+"""
+
+
+def test_a_date_field_changes_format_with_the_language(tmp_path):
+    from datetime import date as _date
+    """#194: the French field kept the year-first format once drawn; the widget is new for each language."""
+    script = tmp_path / "date_field.py"
+    script.write_text(DATE_FIELD, encoding="utf-8")
+    at = AppTest.from_file(str(script)).run()
+    assert at.date_input[0].proto.format == "YYYY-MM-DD"
+    at.date_input[0].set_value(_date(2010, 1, 2)).run()
+    at.session_state["lang"] = "fr"
+    at.run()
+    assert at.date_input[0].proto.format == "DD/MM/YYYY"
+    assert at.date_input[0].value == _date(2010, 1, 2)
+    assert at.session_state["day"] == _date(2010, 1, 2)
+    assert at.date_input[0].key == "day__fr"

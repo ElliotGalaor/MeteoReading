@@ -31,7 +31,7 @@ from ui import (
     TH,
     chart,
     choice_control,
-    date_input_format,
+    date_field,
     date_text,
     fmt_date,
     is_narrow,
@@ -135,8 +135,8 @@ def page_date():
                   shown=fmt_date(st.session_state["date_day"])), icon=":material/info:")
     f = st.columns([2, 2, 3])
     city = f[0].selectbox(t("common.city"), CITIES, key="date_city")
-    day = f[1].date_input(t("common.date"), min_value=first, max_value=last, key="date_day", format=date_input_format(),
-                          help=t("date.range_help", first=fmt_date(first), last=fmt_date(last)))
+    day = date_field(f[1], t("common.date"), "date_day", min_value=first, max_value=last,
+                     help=t("date.range_help", first=fmt_date(first), last=fmt_date(last)))
     nav = st.container(horizontal=True, gap="small")
     short = "_short" if is_narrow() else ""        # the French labels do not fit on one row on a phone (#174)
     nav.button(t(f"date.prev_day{short}"), icon=":material/chevron_left:", key="date_prev", on_click=_go_to_day,
