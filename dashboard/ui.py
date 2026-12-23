@@ -211,7 +211,17 @@ export default function (component) {
   report();
   const ro = new ResizeObserver(report);     // window resized, sidebar opened or closed
   if (main()) ro.observe(main());
-  return () => { ro.disconnect(); clearTimeout(timer); };
+  // On a phone the page menu collapses into the sidebar, which stays open on top of the page just chosen (#203):
+  // close it when the path changes (Streamlit changes pages without a reload, so the path is polled)
+  let path = location.pathname;
+  const watch = setInterval(() => {
+    if (location.pathname === path) return;
+    path = location.pathname;
+    if (window.innerWidth >= 768) return;
+    const close = document.querySelector('[data-testid="stSidebarCollapseButton"] button');
+    if (close) close.click();
+  }, 300);
+  return () => { ro.disconnect(); clearInterval(watch); clearTimeout(timer); };
 }
 """
 _layout_component = None
