@@ -136,6 +136,10 @@ one = "{n} jour"
 other = "{n} jours"
 
 [overview]
+sum_stripes = "Bandes du réchauffement : une barre par année de {first} à {last}, colorée selon l’anomalie annuelle de température de la France par rapport à la normale {ref_first}-{ref_last}. Les années récentes sont surtout plus chaudes que la normale ; la dernière, {last}, est à {latest} °C."
+sum_city_stripes = "Bandes du réchauffement de {n} villes, une bande par ville, classées par tendance. {fast} se réchauffe le plus vite et {slow} le moins vite."
+sum_trend = "Barres de l’anomalie annuelle de température de la France avec une moyenne mobile sur 10 ans. La tendance est de {slope} °C par décennie depuis {start} ; l’année la plus chaude est {year}, à {value} °C au-dessus de la normale."
+sum_map = "Carte de {n} villes, chaque point étant coloré selon son rythme de réchauffement par décennie, de {low} °C à {low_city} à {high} °C à {high_city}."
 title = "Le climat de 20 villes françaises, {start}-{end}"
 lead = "{rows} relevés quotidiens de Météo-France issus de {stations} stations. Sauf mention contraire, les valeurs sont des écarts à la normale {first}-{last}."
 lead_latest = " Dernière mesure : {date}."
@@ -184,6 +188,10 @@ f_rain = "<b>Pluie : pas de tendance significative</b> des cumuls annuels ({slop
 f_record = "<b>Record absolu</b> : {value} °C à {city} le {date}."
 
 [city]
+sum_main = "Courbes de {label} par année pour {cities} de {first} à {last}, avec une moyenne mobile et une droite de tendance en pointillés par ville."
+sum_cycle = "Courbes de {name} par mois pour {cities}, de janvier à décembre, pour les périodes {old} et {ref}."
+sum_climate = "Graphique de l’année type à {city} : température moyenne mensuelle avec l’écart entre minimale et maximale, et pluie mensuelle en barres, période de référence {ref}."
+sum_climate_compare = "Graphique de l’année type pour {cities} : une courbe de température moyenne mensuelle et des barres de pluie par ville, période de référence {ref}."
 title = "Explorer une ville"
 lead = "Comparez jusqu’à trois villes sur l’indicateur de votre choix."
 cities_help = "Trois villes au plus, pour que chaque couleur reste bien distincte."
@@ -656,6 +664,9 @@ how = '''
 '''
 
 [pred]
+sum_temp = "Courbes des températures maximale et minimale quotidiennes à {city} : les trois dernières semaines mesurées, puis la projection avec sa bande d’incertitude, face à la normale. Les maximales projetées vont de {low} à {high} °C."
+sum_rain = "Barres de la probabilité d’un jour de pluie pour chaque jour projeté, face à la probabilité habituelle. La plus forte est de {chance}, le {day}."
+sum_skill = "Courbes de l’erreur de la projection selon le nombre de jours d’avance, pour la projection et pour la normale. {beats}"
 title = "Les prochains jours, projetés"
 lead = "Un bulletin des prochains jours construit uniquement à partir des mesures passées : ce que la saison apporte d’habitude, et combien de temps dure en général un épisode doux, froid ou pluvieux."
 warning = "**Une projection, pas une prévision.** Ces valeurs viennent du passé seul : la normale de chaque jour, plus l’écart du dernier jour mesuré, qui s’estompe les jours suivants au rythme observé les années passées. Elles ignorent tout de la météo qui arrive (fronts, orages, canicules annoncées). Pour la vraie prévision, voir [Météo-France](https://meteofrance.com/)."

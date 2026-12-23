@@ -141,7 +141,8 @@ def _city_stripes(cities: list[dict]) -> None:
     csv = grid.round(3).rename_axis(t("common.city")).reset_index()
     csv.columns = [str(c) for c in csv.columns]
     chart(fig, 40 + 17 * len(grid), t("overview.city_stripes_title"),
-          t("overview.city_stripes_sub", first=REF[0], last=REF[1]), margin=dict(l=0, r=0, b=28), data=csv)
+          t("overview.city_stripes_sub", first=REF[0], last=REF[1]), margin=dict(l=0, r=0, b=28), data=csv,
+          summary=t("overview.sum_city_stripes", n=len(grid), fast=grid.index[0], slow=grid.index[-1]))
 
 
 def page_overview():
@@ -177,7 +178,9 @@ def page_overview():
     fig.update_layout(bargap=0, yaxis=dict(visible=False), xaxis=dict(showline=False, showgrid=False, dtick=10))
     anomaly_csv = pd.DataFrame({t("chart.csv_year"): years, t("overview.csv_anomaly"): anom.round(3)})
     chart(fig, 170, t("overview.stripes_title"), t("overview.stripes_sub", first=REF[0], last=REF[1]),
-          margin=dict(l=0, r=0, b=28), data=anomaly_csv)
+          margin=dict(l=0, r=0, b=28), data=anomaly_csv,
+          summary=t("overview.sum_stripes", first=int(years.min()), last=int(years.max()), ref_first=REF[0],
+                    ref_last=REF[1], latest=signed(anom.iloc[-1], 2)))
     save_stripes_button(
         stripes_png(years, anom, t("overview.stripes_image_label", name=t("overview.stripes_label"),
                                    first=int(years.min()), last=int(years.max())),
@@ -195,7 +198,9 @@ def page_overview():
         fig.update_layout(yaxis_title="°C", hovermode="x unified")
         chart(fig, 420, t("overview.trend_title", slope=signed(tr["slope"], 2), start=START),
               t("overview.trend_sub") + (t("overview.top10_all") if w["n_top10_since_2011"] == 10
-                                         else t("overview.top10_some", n=w["n_top10_since_2011"])))
+                                         else t("overview.top10_some", n=w["n_top10_since_2011"])),
+              summary=t("overview.sum_trend", slope=signed(tr["slope"], 2), start=START, year=int(years[anom.idxmax()]),
+                        value=signed(anom.max(), 2)))
     with right:
         cities = pd.DataFrame(r["heterogeneity"]["cities"])
         ref = table("ref_station").query("priority == 1")[["city", "lat", "lon", "station_name"]]
@@ -221,7 +226,10 @@ def page_overview():
                                 t("overview.csv_slope"): m["slope"].round(3),
                                 t("overview.csv_delta", old=period(OLD), recent=period(RECENT)): m["delta"].round(3)})
         event = chart(fig, 440, t("overview.map_title"), t("overview.map_sub"), margin=dict(l=0, r=0, b=60),
-                      data=map_csv, select_key="overview_map")
+                      data=map_csv, select_key="overview_map",
+                      summary=t("overview.sum_map", n=len(m), low=signed(m["slope"].min(), 2),
+                                low_city=m.loc[m["slope"].idxmin(), "city"], high=signed(m["slope"].max(), 2),
+                                high_city=m.loc[m["slope"].idxmax(), "city"]))
         # A click on a city leads to its page (#154)
         points = event.selection.points if event else []
         if points and "customdata" in points[0]:
@@ -295,7 +303,8 @@ def _climate_compare(sel: list[str], colors: dict[str, str], ref: tuple[int, int
     fig.update_layout(hovermode="x unified", barmode="group", bargap=0.25)
     fig.update_yaxes(title_text="°C", secondary_y=False)
     rain_axis(fig)
-    chart(fig, 400, t("city.climate_compare_title", cities=listing(sel)), t("city.climate_compare_sub", ref=period(ref)))
+    chart(fig, 400, t("city.climate_compare_title", cities=listing(sel)), t("city.climate_compare_sub", ref=period(ref)),
+          summary=t("city.sum_climate_compare", cities=listing(sel), ref=period(ref)))
 
 
 def page_city():
@@ -380,7 +389,8 @@ def page_city():
     label = ind_label(col) if season == "Whole year" else t("city.title_season", indicator=ind_label(col),
                                                              season=season_label(season).lower())
     chart(fig, 460, t("city.title_anomaly", label=label, first=ref[0], last=ref[1]) if anomaly else label,
-          t("city.sub", first=period_[0], last=period_[1]))
+          t("city.sub", first=period_[0], last=period_[1]),
+          summary=t("city.sum_main", label=label, cities=listing(sel), first=period_[0], last=period_[1]))
 
     cols = st.columns(len(sel))
     for c_, city in zip(cols, sel, strict=True):
@@ -415,7 +425,8 @@ def page_city():
                             hovertemplate=t("city.cycle_hover", city=city, period=period(per), unit=m_unit))
     fig.update_layout(hovermode="x unified", yaxis_title=m_unit)
     name = t("city.var_rr") if mcol == "rr" else ind_label(mcol)
-    chart(fig, 400, t("city.cycle_title", name=name), t("city.cycle_sub", old=period(OLD), ref=period(REF)))
+    chart(fig, 400, t("city.cycle_title", name=name), t("city.cycle_sub", old=period(OLD), ref=period(REF)),
+          summary=t("city.sum_cycle", name=name, cities=listing(sel), old=period(OLD), ref=period(REF)))
 
     # With several cities: one city's typical year (and its table), or the cities compared on one chart (#155)
     compare, who_ = False, sel[0]
@@ -445,7 +456,8 @@ def page_city():
         fig.update_layout(hovermode="x unified")
         fig.update_yaxes(title_text="°C", secondary_y=False)
         rain_axis(fig)
-        chart(fig, 400, t("city.climate_title", city=who_), t("city.climate_sub", ref=period(ref)))
+        chart(fig, 400, t("city.climate_title", city=who_), t("city.climate_sub", ref=period(ref)),
+              summary=t("city.sum_climate", city=who_, ref=period(ref)))
         if ty[["tn", "tx", "tmean", "rr"]].isna().any().any():
             st.caption(t("city.climate_gaps"))
     if ty[["tn", "tx", "rr"]].notna().any().all():

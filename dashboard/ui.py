@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import re
 import sys
@@ -309,16 +310,26 @@ def rain_axis(fig: go.Figure) -> None:
     fig.update_yaxes(title_text="mm", rangemode="tozero", tickmode="auto", showgrid=False, secondary_y=True)
 
 
+def sr_only(text: str) -> str:
+    """Text a screen reader reads and nothing shows: the text description of a chart."""
+    return f"<div class='sr-only'>{html.escape(text)}</div>"
+
+
 def chart(fig: go.Figure, height: int = 420, title: str | None = None, subtitle: str | None = None,
           margin: dict | None = None, data: pd.DataFrame | None = None, source: str | None = None,
-          select_key: str | None = None, select: tuple[str, Callable[[], None]] | None = None):
+          select_key: str | None = None, select: tuple[str, Callable[[], None]] | None = None,
+          summary: str | None = None):
     """Title and subtitle in HTML above the chart (they wrap on small screens), the chart, then the download of its
     data. `data` replaces the table read from the figure; `source` replaces the Météo-France source in the file.
     With `select_key`, a click on a point reruns the page and the selection is returned. With `select`, a session key
-    and a callback, a click on a point calls the callback (read the click in `st.session_state[key].selection.points`)."""
+    and a callback, a click on a point calls the callback (read the click in `st.session_state[key].selection.points`).
+    `summary` is one or two plain sentences (chart type, data, message) kept as visually hidden text before the chart,
+    for screen readers, which hear nothing from a Plotly SVG (#197)."""
     if title:
         sub = f"<div class='chart-sub'>{subtitle}</div>" if subtitle else ""
         st.markdown(f"<div class='chart-title'>{title}</div>{sub}", unsafe_allow_html=True)
+    if summary:
+        st.markdown(sr_only(summary), unsafe_allow_html=True)
     has_legend = any(tr.showlegend is not False for tr in fig.data) and len(fig.data) > 1
     fig.update_layout(height=height, margin={"t": 40 if has_legend else 12, **(margin or {})},
                       separators=t("fmt.plotly_separators"))
@@ -594,6 +605,8 @@ def css(p: dict) -> str:
   .source {{ color: {p['muted']}; font-size: 0.78rem; }}
   .stTextArea textarea {{ font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.88rem; }}
   .chart-title {{ color: {p['ink']}; font-weight: 600; font-size: 1.08rem; margin-top: 0.8rem; line-height: 1.35; }}
+  .sr-only {{ position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+              clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }}
   .chart-sub {{ color: {p['ink2']}; font-size: 0.88rem; margin-top: 0.1rem; line-height: 1.4; }}
   .score-card {{ border: 1px solid {p['card_border']}; border-radius: 8px; padding: 0.85rem 1rem 0.75rem;
                  background: {p['surface']}; height: 100%; }}
