@@ -418,3 +418,18 @@ def test_nearest_row_finds_the_point_clicked_on_the_profile():
     assert nearest_row(km, 16) == 2
     assert nearest_row(km, 99) == 3
     assert nearest_row(km, 5.2) == 0   # a tie goes to the first point
+
+
+def test_sky_icons_one_entry_per_change_and_repeats_after_a_gap(monkeypatch):
+    """#196: the icon row above the profile shows an icon where the sky changes, and again after a long stretch."""
+    monkeypatch.syspath_prepend("dashboard")
+    from route_page import sky_icons
+    icons = ["☀️"] * 5 + ["🌧️"] * 2 + ["☀️"] * 13
+    pts = pd.DataFrame({"dist_km": [float(i) for i in range(20)], "icon": icons, "condition": "x", "local_str": "t"})
+    shown = sky_icons(pts)
+    km = list(shown["dist_km"])
+    assert {0.0, 5.0, 7.0} <= set(km)   # the start and each change of icon
+    assert 1.0 not in km and 2.0 not in km   # a repeat too close to the last icon is dropped
+    assert 3.0 in km   # a long dry stretch gets its icon again
+    assert len(shown) < len(pts)
+    assert len(sky_icons(pts.iloc[:0])) == 0
