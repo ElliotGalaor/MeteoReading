@@ -164,7 +164,8 @@ def _temperature_chart(p: Projection, today: pd.Timestamp, city: str) -> None:
     fig.update_layout(yaxis_title="°C", hovermode="x unified", margin=dict(r=72), xaxis=dict(
         range=[rec["date"].iloc[0] - half_day, days["date"].iloc[-1] + half_day], showspikes=True, spikecolor=MUTED,
         spikethickness=1, spikedash="solid", spikemode="across"))
-    chart(fig, 440, t("pred.temp_title", city=city), t("pred.temp_sub", years=YEARS), source=t("source.projection_csv"))
+    chart(fig, 440, t("pred.temp_title", city=city), t("pred.temp_sub", years=YEARS), source=t("source.projection_csv"),
+          summary=t("pred.sum_temp", city=city, low=num(days["tx"].min(), 0), high=num(days["tx"].max(), 0)))
 
 
 def _rain_chart(p: Projection, today: pd.Timestamp) -> None:
@@ -184,7 +185,9 @@ def _rain_chart(p: Projection, today: pd.Timestamp) -> None:
                              t("pred.csv_rain_usual"): (days["p_rain_normal"] * 100).round(1),
                              t("pred.csv_rain_mm"): days["rain_mm"].round(1)})
     chart(fig, 300, t("pred.rain_title", rain_day=num(TH["rain_day"], 0)), t("pred.rain_sub"), data=rain_csv,
-          source=t("source.projection_csv"))
+          source=t("source.projection_csv"),
+          summary=t("pred.sum_rain", chance=pct(days["p_rain"].max()),
+                    day=fmt_date(days.loc[days["p_rain"].idxmax(), "date"], "weekday_day")))
 
 
 def _skill_chart(s: pd.DataFrame, lead_today: int) -> None:
@@ -205,7 +208,7 @@ def _skill_chart(s: pd.DataFrame, lead_today: int) -> None:
     beats = t("pred.skill_beats", day=horizon) if horizon else t("pred.skill_never")
     now = t("pred.skill_now_beyond" if lead_today > horizon else "pred.skill_now_within", day=lead_today)
     chart(fig, 320, t("pred.skill_title"), t("pred.skill_sub", years=YEARS, beats=beats, now=now),
-          source=t("source.projection_csv"))
+          source=t("source.projection_csv"), summary=t("pred.sum_skill", beats=beats))
 
 
 def _kept(p: Projection, lead: int) -> str:

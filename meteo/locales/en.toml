@@ -135,6 +135,10 @@ one = "{n} day"
 other = "{n} days"
 
 [overview]
+sum_stripes = "Warming stripes: one bar per year from {first} to {last}, coloured by the annual temperature anomaly of France against the {ref_first}-{ref_last} normal. Recent years are mostly warmer than normal; the latest, {last}, is {latest} °C."
+sum_city_stripes = "Warming stripes for {n} cities, one strip per city, sorted by warming trend. {fast} warms fastest and {slow} slowest."
+sum_trend = "Bars of the annual temperature anomaly of France with a 10-year moving average. The trend is {slope} °C per decade since {start}; the warmest year is {year} at {value} °C above the normal."
+sum_map = "Map of {n} cities, each dot coloured by its warming rate per decade, from {low} °C in {low_city} to {high} °C in {high_city}."
 title = "Climate of 20 French cities, {start}-{end}"
 lead = "{rows} daily Météo-France records from {stations} stations. All values are anomalies vs the {first}-{last} normal unless stated otherwise."
 lead_latest = " Latest measurement: {date}."
@@ -183,6 +187,10 @@ f_rain = "<b>Rainfall: no significant trend</b> in annual totals ({slope} per de
 f_record = "<b>All-time record</b>: {value} °C in {city} on {date}."
 
 [city]
+sum_main = "Line chart of {label} per year for {cities} from {first} to {last}, with a moving average and a dashed trend line per city."
+sum_cycle = "Line chart of the monthly {name} for {cities}, January to December, for the {old} and {ref} periods."
+sum_climate = "Chart of the typical year in {city}: monthly mean temperature with the range between lowest and highest, and monthly rainfall as bars, {ref} reference period."
+sum_climate_compare = "Chart of the typical year for {cities}: one line of monthly mean temperature and one set of rainfall bars per city, {ref} reference period."
 title = "Explore a city"
 lead = "Compare up to three cities on the indicator of your choice."
 cities_help = "Three cities at most, so that each colour stays clearly distinct."
@@ -653,6 +661,9 @@ how = '''
 '''
 
 [pred]
+sum_temp = "Line chart of the highest and lowest daily temperature in {city}: the last three weeks measured, then the projection with its uncertainty band, against the normal. Projected highs run from {low} to {high} °C."
+sum_rain = "Bar chart of the chance of a rainy day for each projected day, against the usual chance. The highest chance is {chance} on {day}."
+sum_skill = "Line chart of the projection error against the number of days ahead, for the projection and for the normal. {beats}"
 title = "The coming days, projected"
 lead = "A bulletin of the next days built only from past measurements: what the season usually brings, and how long a warm, cold or wet spell usually lasts."
 warning = "**A projection, not a forecast.** These values come from the past alone: the normal of each day, plus the gap of the last measured day, which fades over the next days at the pace seen in past years. They know nothing of the weather on its way (fronts, storms, heat waves announced). For the actual forecast, see [Météo-France](https://meteofrance.com/)."
