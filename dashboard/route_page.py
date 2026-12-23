@@ -738,6 +738,15 @@ def _leave_strip(sw: pd.DataFrame, tz: str, start: pd.Timestamp) -> None:
                          format_func=label, key=key, on_change=chosen)
 
 
+def _leave_customdata(sw: pd.DataFrame, tz: str) -> np.ndarray:
+    """Tooltip columns for the departure chart, all preformatted strings so numpy keeps each one."""
+    arrival = [clock_text(ts, "%a %H:%M") for ts in sw["arrival"].dt.tz_convert(tz)]
+    return np.stack([arrival, [t(f"level.{v}") for v in sw["danger_level"]],
+                     [t(f"level.{v}") for v in sw["comfort_level"]], [num(v, 1) for v in sw["rain_mm"]],
+                     [num(v, 0) for v in sw["headwind_share"] * 100],
+                     [num(v, 1) for v in sw["dark_hours"]]], axis=1)
+
+
 def _when_to_leave(plan, activity: str, tz: str, points: pd.DataFrame, name: str, vig: dict, scores: Assessment) -> None:
     """Danger and comfort for every departure from 05:00 to 20:00, from the forecast already fetched."""
     _, start, speed, hours_per_day = plan
@@ -760,10 +769,7 @@ def _when_to_leave(plan, activity: str, tz: str, points: pd.DataFrame, name: str
     fig = go.Figure()
     fig.add_vrect(x0=a.tz_convert(tz) - pd.Timedelta(minutes=10), x1=b.tz_convert(tz) + pd.Timedelta(minutes=10),
                   fillcolor="rgba(195,194,183,0.35)", line_width=0, layer="below")
-    arrival = [clock_text(ts, "%a %H:%M") for ts in sw["arrival"].dt.tz_convert(tz)]
-    custom = np.stack([arrival, [t(f"level.{v}") for v in sw["danger_level"]],
-                       [t(f"level.{v}") for v in sw["comfort_level"]], [num(v, 1) for v in sw["rain_mm"]],
-                       (sw["headwind_share"] * 100).round(0), [num(v, 1) for v in sw["dark_hours"]]], axis=1)
+    custom = _leave_customdata(sw, tz)
     fig.add_scatter(x=dep, y=sw["comfort"], mode="lines+markers", name=t("route.comfort"),
                     line=dict(color=SERIES[0], width=2.2), marker=dict(size=7), customdata=custom,
                     hovertemplate=t("route.leave_hover_comfort"))
