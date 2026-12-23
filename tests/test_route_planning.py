@@ -289,6 +289,12 @@ def test_the_speed_input_is_wider_than_the_activity_select():
     assert speed > activity
 
 
+def test_the_activity_select_is_wide_enough_for_cycling():
+    """#198: "Cycling" was cut to "Cyclin" in an 87 px column (share 1.0 of the row)."""
+    from route_page import PLAN_COLUMNS
+    assert PLAN_COLUMNS[0] >= 1.2
+
+
 @pytest.mark.parametrize("code, button, limit", [("fr", "Parcourir les fichiers", "20 Mo par fichier"),
                                                  ("en", "Browse files", "20 MB per file")])
 def test_the_upload_box_text_follows_the_page_language(code, button, limit):

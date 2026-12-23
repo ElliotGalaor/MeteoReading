@@ -120,8 +120,9 @@ TIMEZONES = ["Europe/Paris", "UTC", "Europe/London", "Europe/Madrid", "Europe/Ro
 MAX_UPLOAD_MB = 20   # checked here, under the server's limit (.streamlit/config.toml), to say why a file is refused
 
 
-# Activity, speed, time zone: the zone names ("Europe/Paris") are the longest values, so that select gets most room (#129)
-PLAN_COLUMNS = [1.0, 1.1, 1.6]
+# Activity, speed, time zone: the zone names ("Europe/Paris") are the longest values, so that select gets most room (#129);
+# the activity needs about 1.2 for "Cycling" next to the chevron (#198)
+PLAN_COLUMNS = [1.2, 1.3, 1.9]
 
 
 def upload_css() -> str:
