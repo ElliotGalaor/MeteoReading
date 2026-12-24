@@ -754,3 +754,10 @@ def doy_climatology(daily: pd.DataFrame, col: str, ref: tuple[int, int], half_wi
         window = np.concatenate([values[(i + k) % 365] for k in range(-half_window, half_window + 1)])
         rows.append((i + 1, window.mean(), np.percentile(window, 10), np.percentile(window, 90)))
     return pd.DataFrame(rows, columns=["doy", "mean", "p10", "p90"])
+
+
+def map_colouring(cities, mode: str):
+    """What colours the overview map's dots (#200): the warming trend per decade ("slope") or the gap between the two
+    periods ("delta"), and the low end of the colour scale (0, or lower if a city cooled)."""
+    values = cities["delta" if mode == "delta" else "slope"]
+    return values, min(0, float(values.min()))
