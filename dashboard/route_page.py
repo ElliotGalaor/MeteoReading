@@ -1219,6 +1219,22 @@ POLLEN_STYLE = {"alder_pollen": (0, "solid"), "birch_pollen": (1, "solid"), "oli
 assert set(POLLEN_STYLE) == set(POLLEN)
 
 
+SKY_ROW_SHARE = 0.22   # height of the icon row over the profile, against 1 for each panel under it
+
+
+def sky_icons(pts: pd.DataFrame, gap: float = 0.12) -> pd.DataFrame:
+    """The weather icons of the sky row over the profile (#196): one per change of icon, and the same icon again when
+    `gap` (a share of the route length) has passed since the last one shown, so a long dry stretch is not one lonely icon."""
+    km = pts["dist_km"].to_numpy(dtype=float)
+    span = max(float(km.max() - km.min()), 1e-9) if len(km) else 1.0
+    keep, last_icon, last_km = [], None, 0.0
+    for i, (x, icon) in enumerate(zip(km, pts["icon"], strict=True)):
+        if icon != last_icon or (x - last_km) / span >= gap:
+            keep.append(i)
+            last_icon, last_km = icon, x
+    return pts.iloc[keep][["dist_km", "icon", "condition", "local_str"]]
+
+
 def _profile(track: Track, pts: pd.DataFrame, ens=None) -> None:
     has_ele = pts["ele_profile"].notna().any()
     has_air = pts["european_aqi"].notna().any()
@@ -1232,8 +1248,14 @@ def _profile(track: Track, pts: pd.DataFrame, ens=None) -> None:
         rows.append(t("route.row_air"))
     if show_pollen:
         rows.append(t("route.row_pollen"))
-    fig = make_subplots(rows=len(rows), cols=1, shared_xaxes=True, vertical_spacing=0.05, subplot_titles=rows)
-    r = 1
+    fig = make_subplots(rows=len(rows) + 1, cols=1, shared_xaxes=True, vertical_spacing=0.05,
+                        row_heights=[SKY_ROW_SHARE] + [1.0] * len(rows), subplot_titles=[""] + rows)
+    sky = sky_icons(pts)
+    fig.add_scatter(x=sky["dist_km"], y=[0] * len(sky), mode="text", text=sky["icon"], textfont=dict(size=22),
+                    customdata=np.stack([sky["local_str"], sky["condition"]], axis=1), showlegend=False,
+                    hovertemplate=t("route.sky_hover"), row=1, col=1)
+    fig.update_yaxes(visible=False, range=[-1, 1], fixedrange=True, row=1, col=1)
+    r = 2
     hover_time = pts["local_str"]
     if has_ele:
         full = track.points
@@ -1319,7 +1341,7 @@ def _profile(track: Track, pts: pd.DataFrame, ens=None) -> None:
         fig.update_annotations(selector=dict(text=title), font=dict(size=13, color=INK2), x=0, xanchor="left")
     fig.update_layout(bargap=0.3, hovermode="closest", showlegend=show_pollen)
     fig.update_traces(unselected=dict(marker=dict(opacity=1)))   # a click marks the map, it does not dim the profile
-    chart(fig, 220 * len(rows), t("route.profile"),
+    chart(fig, 220 * len(rows) + 60, t("route.profile"),
           t("route.profile_sub") + (t("route.profile_sub_ens") if ens is not None else "")
           + (t("route.night_note") if night else ""), source=t("source.route_csv", models=t("route.models")),
           select=("route_profile", _pick_from_profile))
