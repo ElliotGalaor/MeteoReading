@@ -59,3 +59,12 @@ def test_the_episodes_selector_of_the_date_page_is_not_squeezed_into_a_column():
     source = (DASHBOARD / "date_page.py").read_text(encoding="utf-8")
     block = source.split('st.subheader(t("date.episodes"))')[1].split("_episodes(kind)")[0]
     assert "st.columns" not in block and "with c1" not in block
+
+
+def test_the_probe_closes_the_phone_sidebar_when_the_page_changes():
+    import sys
+    sys.path.insert(0, str(DASHBOARD))
+    import ui
+    js = ui.LAYOUT_JS
+    assert "location.pathname" in js and "stSidebarCollapseButton" in js and "innerWidth" in js
+    assert "clearInterval(watch)" in js      # stopped when the component goes away
