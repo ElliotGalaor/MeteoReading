@@ -121,8 +121,8 @@ MAX_UPLOAD_MB = 20   # checked here, under the server's limit (.streamlit/config
 
 
 # Activity, speed, time zone: the zone names ("Europe/Paris") are the longest values, so that select gets most room (#129);
-# the activity needs about 1.2 for "Cycling" next to the chevron (#198)
-PLAN_COLUMNS = [1.2, 1.3, 1.9]
+# the activity needs a 30 % share for "Cycling" next to the chevron (#198, #211)
+PLAN_COLUMNS = [1.6, 1.7, 2.0]
 
 
 def upload_css() -> str:
