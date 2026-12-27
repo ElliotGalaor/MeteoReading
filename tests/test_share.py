@@ -178,3 +178,35 @@ def test_a_pivot_link_opens_with_the_switches_off(tmp_path):
     assert not at.toggle[0].value and not at.toggle[1].value
     assert at.query_params["totals"] == "0"
     assert pivot(tmp_path, totals="nope").toggle[0].value
+
+
+def test_the_overview_map_colours_by_trend_or_by_gap_and_the_link_keeps_the_choice(tmp_path):
+    """#200: one control switches the map between the trend per decade and the gap between the periods."""
+    import sys
+
+    import pandas as pd
+
+    sys.path.insert(0, str(DASHBOARD))
+    from ui import map_colouring
+
+    cities = pd.DataFrame({"city": ["A", "B"], "slope": [0.3, 0.5], "delta": [-0.2, 1.4]})
+    values, cmin = map_colouring(cities, "slope")
+    assert list(values) == [0.3, 0.5] and cmin == 0
+    values, cmin = map_colouring(cities, "delta")
+    assert list(values) == [-0.2, 1.4] and cmin == -0.2
+
+    script = tmp_path / "map_page.py"
+    script.write_text(f"""
+import sys
+sys.path.insert(0, {str(DASHBOARD)!r})
+import streamlit as st
+from share import publish, restore
+restore("map_colour", "map", "slope", valid=lambda v: v in ("slope", "delta"))
+colour = st.segmented_control("Colour by", ["slope", "delta"], required=True, key="map_colour")
+publish({{"map": None if colour == "slope" else colour}})
+""", encoding="utf-8")
+    at = AppTest.from_file(str(script))
+    at.query_params["map"] = "delta"
+    at.run()
+    assert at.session_state["map_colour"] == "delta"
+    assert at.query_params["map"] == "delta"

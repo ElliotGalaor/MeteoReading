@@ -69,6 +69,7 @@ from ui import (
     is_phone,
     listing,
     main_width,
+    map_colouring,
     measure_layout,
     num,
     number,
@@ -205,13 +206,20 @@ def page_overview():
         cities = pd.DataFrame(r["heterogeneity"]["cities"])
         ref = table("ref_station").query("priority == 1")[["city", "lat", "lon", "station_name"]]
         m = cities.merge(ref, on="city")
+        # What colours the dots (#200): the trend per decade, or the gap between the two periods; kept in the link
+        restore("map_colour", "map", "slope", valid=lambda v: v in ("slope", "delta"))
+        colour = st.segmented_control(t("overview.map_colour"), ["slope", "delta"], required=True, key="map_colour",
+                                      format_func=lambda v: t(f"overview.map_by_{v}", old=period(OLD), recent=period(RECENT))
+                                      ) or "slope"
+        publish({"map": None if colour == "slope" else colour})
+        values, cmin = map_colouring(m, colour)
         fig = go.Figure(go.Scattermap(
             lat=m["lat"], lon=m["lon"], mode="markers",
-            marker=dict(size=17, color=m["slope"], colorscale=HEAT, cmin=0, opacity=0.95,
-                        colorbar=dict(title=dict(text=t("overview.map_colorbar"), side="top"), thickness=10, len=0.7,
-                                      orientation="h", y=-0.02, yanchor="top")),
+            marker=dict(size=17, color=values, colorscale=HEAT, cmin=cmin, opacity=0.95,
+                        colorbar=dict(title=dict(text=t(f"overview.map_colorbar_{colour}", old=period(OLD), recent=period(RECENT)), side="top"), thickness=10,
+                                      len=0.7, orientation="h", y=-0.02, yanchor="top")),
             customdata=np.stack([m["city"], m["slope"], m["delta"], m["station_name"]], axis=1),
-            hovertemplate=t("overview.map_hover", old=period(OLD), recent=period(RECENT))))
+            hovertemplate=t(f"overview.map_hover_{colour}", old=period(OLD), recent=period(RECENT))))
         # Centred on the cities' bounds and zoomed to fit them all, Ajaccio included, in the width the map gets: the
         # whole main column on a narrow layout (the columns stack), two fifths of it beside the chart (#81)
         lat0, lat1, lon0, lon1 = m["lat"].min(), m["lat"].max(), m["lon"].min(), m["lon"].max()
