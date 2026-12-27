@@ -279,7 +279,7 @@ def test_the_time_zone_select_gets_the_widest_column():
     """#129: "Europe/Paris" was cut to "Europe/Par" in a column as narrow as the activity select."""
     from route_page import PLAN_COLUMNS
     activity, speed, zone = PLAN_COLUMNS
-    assert zone >= 1.4 * activity and zone >= 1.4 * speed
+    assert zone > speed > activity and zone >= 1.15 * speed
 
 
 def test_the_speed_input_is_wider_than_the_activity_select():
@@ -290,9 +290,9 @@ def test_the_speed_input_is_wider_than_the_activity_select():
 
 
 def test_the_activity_select_is_wide_enough_for_cycling():
-    """#198: "Cycling" was cut to "Cyclin" in an 87 px column (share 1.0 of the row)."""
+    """#198, #211: "Cycling" was cut to "Cyclin" in an 88 px column (27 % of the row): it needs a 30 % share."""
     from route_page import PLAN_COLUMNS
-    assert PLAN_COLUMNS[0] >= 1.2
+    assert PLAN_COLUMNS[0] / sum(PLAN_COLUMNS) >= 0.3
 
 
 @pytest.mark.parametrize("code, button, limit", [("fr", "Parcourir les fichiers", "20 Mo par fichier"),
