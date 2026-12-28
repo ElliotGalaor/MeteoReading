@@ -121,3 +121,11 @@ def test_the_date_field_format_follows_the_language():
         assert i18n.date_input_format() == "YYYY-MM-DD"
     finally:
         i18n.set_provider(before)
+
+
+def test_the_overview_map_colour_options_fit_the_narrow_column_in_both_languages():
+    """#218: the two options share a 330 px column, so their labels together must stay short."""
+    for lang in ("en", "fr"):
+        cat = catalog(lang)
+        labels = [cat["overview.map_by_slope"], cat["overview.map_by_delta"].format(old="1961-90", recent="2011-25")]
+        assert sum(len(x) for x in labels) <= 30, (lang, labels)
