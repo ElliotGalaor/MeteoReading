@@ -343,6 +343,9 @@ one = "{n} froid"
 other = "{n} froids"
 
 [extremes]
+sum_heat = "Carte thermique de {indicator} par décennie pour {n} villes. {city} en compte le plus sur la dernière décennie, {decade} : {value} {unit}."
+sum_then = "Graphique d'haltères de {indicator} par ville, {old} contre {recent}. La valeur a augmenté dans {k} villes sur {n}."
+sum_records = "Barres du rapport entre records quotidiens de chaleur et de froid par décennie, en échelle logarithmique. Sur la dernière décennie, {decade}, il est de {ratio} : 1."
 title = "Extrêmes et records"
 lead = "Comment la fréquence des jours extrêmes a évolué, ville par ville."
 unit_short = "j/an"

@@ -342,6 +342,9 @@ one = "{n} low"
 other = "{n} low"
 
 [extremes]
+sum_heat = "Heatmap of {indicator} per decade for {n} cities. {city} has the most in the last decade, {decade}: {value} {unit}."
+sum_then = "Dumbbell chart of {indicator} per city, {old} against {recent}. It rose in {k} of {n} cities."
+sum_records = "Bars of the ratio of hot to cold daily records per decade, on a log scale. In the last decade, {decade}, it is {ratio} : 1."
 title = "Extremes and records"
 lead = "How the frequency of extreme days has changed, city by city."
 unit_short = "days/yr"
