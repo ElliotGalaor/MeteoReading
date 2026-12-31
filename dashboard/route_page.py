@@ -1159,14 +1159,17 @@ def _picked_row(pts: pd.DataFrame) -> int | None:
     return nearest_row(pts["dist_km"], pick[1])
 
 
+MAP_COLOURS = {"Temperature": ("temperature_2m", HEAT, "°C"), "Rain": ("precipitation", RAIN, "mm/h"),
+               "Headwind": ("headwind", DIVERGING, "km/h"), "Crosswind": ("crosswind", HEAT, "km/h"),
+               "Danger": ("danger", HEAT, "/ 100"), "Comfort": ("comfort", RAIN, "/ 100")}
+
+
 def _map(track: Track, pts: pd.DataFrame, tz: str) -> None:
-    choice = st.segmented_control(t("route.colour_by"), ["Temperature", "Rain", "Headwind", "Danger", "Comfort"],
+    choice = st.segmented_control(t("route.colour_by"), list(MAP_COLOURS),
                                   default="Temperature", required=True, key="route_colour",
                                   format_func=lambda c: t(f"route.colour_{c}"))
     choice = choice or "Temperature"
-    col, scale, unit = {"Temperature": ("temperature_2m", HEAT, "°C"), "Rain": ("precipitation", RAIN, "mm/h"),
-                        "Headwind": ("headwind", DIVERGING, "km/h"), "Danger": ("danger", HEAT, "/ 100"),
-                        "Comfort": ("comfort", RAIN, "/ 100")}[choice]
+    col, scale, unit = MAP_COLOURS[choice]
     vals = pts[col].fillna(0)
     picked = _picked_row(pts)
     marker = dict(size=13, color=vals, colorscale=scale, colorbar=dict(title=dict(text=unit, side="top"), thickness=12, len=0.6))
@@ -1175,6 +1178,8 @@ def _map(track: Track, pts: pd.DataFrame, tz: str) -> None:
         marker.update(cmin=-lim, cmax=lim)
     elif choice == "Rain":
         marker.update(cmin=0, cmax=max(vals.max(), 2))
+    elif choice == "Crosswind":
+        marker.update(cmin=0, cmax=max(vals.max(), 5))
     elif choice in ("Danger", "Comfort"):
         marker.update(cmin=0, cmax=100)
     full = track.points
@@ -1185,7 +1190,7 @@ def _map(track: Track, pts: pd.DataFrame, tz: str) -> None:
              for a, v in zip(pts["european_aqi"], pts.get("vigilance_text", pd.Series([""] * len(pts))), strict=True)]
     custom = np.stack([pts["dist_km"], pts["local_str"], pts["icon"] + " " + pts["condition"], pts["temperature_2m"],
                        pts["precipitation"].fillna(0), pts["wind_from"], pts["wind_speed_10m"], pts["headwind"],
-                       pts["danger"], pts["comfort"], extra], axis=1)
+                       pts["danger"], pts["comfort"], extra, pts["crosswind"]], axis=1)
     fig.add_trace(go.Scattermap(
         lat=pts["lat"], lon=pts["lon"], mode="markers", marker=marker, customdata=custom, name=t("route.weather"),
         hovertemplate=t("route.map_hover")))
@@ -1308,6 +1313,9 @@ def _profile(track: Track, pts: pd.DataFrame, ens=None) -> None:
     fig.add_scatter(x=pts["dist_km"], y=pts["wind_gusts_10m"], mode="lines", name=t("route.gusts"),
                     line=dict(color=INK, width=1.5), customdata=hover_time, hovertemplate=t("route.gusts_hover"),
                     row=r, col=1)
+    fig.add_scatter(x=pts["dist_km"], y=pts["crosswind"], mode="lines", name=t("route.crosswind_name"),
+                    line=dict(color=SERIES[1], width=1.5, dash="dash"), customdata=hover_time,
+                    hovertemplate=t("route.crosswind_hover"), row=r, col=1)
     if ens is not None:
         fig.add_scatter(x=ens.points["dist_km"], y=ens.points["gust_p90"], mode="lines", name=t("route.gusts_p90"),
                         line=dict(color=INK, width=1, dash="dot"), hovertemplate=t("route.gusts_p90_hover"),
@@ -1362,7 +1370,7 @@ def _table(pts: pd.DataFrame, ens=None) -> None:
         "conditions": pts["icon"] + " " + pts["condition"], "temp_c": pts["temperature_2m"].round(1),
         "feels_like_c": pts["apparent_temperature"].round(1), "rain_mm_h": pts["precipitation"].round(1),
         "rain_prob_pct": pts["precipitation_probability"].round(0), "wind": pts["wind_from"] + " " + pts["wind_speed_10m"].round(0).astype(int).astype(str),
-        "headwind_kmh": pts["headwind"].round(0), "gusts_kmh": pts["wind_gusts_10m"].round(0),
+        "headwind_kmh": pts["headwind"].round(0), "crosswind_kmh": pts["crosswind"].round(0), "gusts_kmh": pts["wind_gusts_10m"].round(0),
         "danger": pts["danger"].round(0), "comfort": pts["comfort"].round(0),
     })
     if pts["european_aqi"].notna().any():
@@ -1375,12 +1383,13 @@ def _table(pts: pd.DataFrame, ens=None) -> None:
     share = number(0, "%" if t("fmt.decimal") == "." else "\u202f%")
     formats = {"km": number(1), "elevation_m": number(0, "m"), "temp_c": number(1, "°C"),
                "feels_like_c": number(1, "°C"), "rain_mm_h": number(1, "mm/h"), "rain_prob_pct": share,
-               "headwind_kmh": number(0, "km/h", sign=True), "gusts_kmh": number(0, "km/h"), "danger": number(0),
+               "headwind_kmh": number(0, "km/h", sign=True), "crosswind_kmh": number(0, "km/h"), "gusts_kmh": number(0, "km/h"), "danger": number(0),
                "comfort": number(0), "air_index": number(0), "ozone": number(0, "µg/m³"), "rain_chance_pct": share}
     labels = {"km": "km", "time": t("route.col_time"), "elevation_m": t("route.elevation"),
               "conditions": t("route.col_conditions"), "temp_c": t("route.col_temp"), "feels_like_c": t("route.feels"),
               "rain_mm_h": t("route.colour_Rain"), "rain_prob_pct": t("route.col_rain_prob"),
-              "wind": t("route.col_wind"), "headwind_kmh": t("route.colour_Headwind"), "gusts_kmh": t("route.gusts"),
+              "wind": t("route.col_wind"), "headwind_kmh": t("route.colour_Headwind"),
+              "crosswind_kmh": t("route.colour_Crosswind"), "gusts_kmh": t("route.gusts"),
               "danger": t("route.danger"), "comfort": t("route.comfort"), "air_index": t("route.col_air"),
               "ozone": t("route.col_ozone"), "rain_chance_pct": t("route.col_rain_chance"), "vigilance": "Vigilance"}
     helps = {"danger": t("route.help_danger"), "comfort": t("route.help_comfort"), "air_index": t("route.help_air"),
