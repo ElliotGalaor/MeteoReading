@@ -129,3 +129,10 @@ def test_the_overview_map_colour_options_fit_the_narrow_column_in_both_languages
         cat = catalog(lang)
         labels = [cat["overview.map_by_slope"], cat["overview.map_by_delta"].format(old="1961-90", recent="2011-25")]
         assert sum(len(x) for x in labels) <= 30, (lang, labels)
+
+
+def test_the_rain_delta_under_a_year_card_stays_short_in_both_languages():
+    """#225: Streamlit cuts a metric's delta to one line, so "−14 % par rapport à la normale" lost its end."""
+    for lang in ("en", "fr"):
+        text = catalog(lang)["year.rain_delta"].format(pct="−100 %")
+        assert len(text) <= 18, (lang, text)
