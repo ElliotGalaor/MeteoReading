@@ -40,6 +40,14 @@ def test_card_date_css_forbids_wrapping():
     assert "white-space: nowrap" in rule
 
 
+def test_card_date_font_fits_the_longest_french_label():
+    """"ven. 1er janv." needs ~89 px at 0.95 rem but a card is ~84 px wide, so the font must be at most 0.88 rem (#226)."""
+    import re
+    src = (DASHBOARD / "projection_page.py").read_text(encoding="utf-8")
+    rule = src.split(".pj-day {{")[1].split("}}")[0]
+    assert float(re.search(r"font-size: ([\d.]+)rem", rule).group(1)) <= 0.88
+
+
 def test_card_keeps_numbers_with_their_units():
     """A value never wraps away from its unit or label ("~4" / "mm", "Frost" / "15%") (#124)."""
     import tomllib
