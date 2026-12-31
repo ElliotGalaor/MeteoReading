@@ -209,7 +209,7 @@ def page_overview():
         # What colours the dots (#200): the trend per decade, or the gap between the two periods; kept in the link
         restore("map_colour", "map", "slope", valid=lambda v: v in ("slope", "delta"))
         colour = st.segmented_control(t("overview.map_colour"), ["slope", "delta"], required=True, key="map_colour",
-                                      format_func=lambda v: t(f"overview.map_by_{v}", old=period(OLD), recent=period(RECENT))
+                                      format_func=lambda v: t(f"overview.map_by_{v}", old=period(OLD, short=True), recent=period(RECENT, short=True))
                                       ) or "slope"
         publish({"map": None if colour == "slope" else colour})
         values, cmin = map_colouring(m, colour)
