@@ -112,3 +112,14 @@ def test_number_formatting():
     assert signed(-1.24, 1) == "−1.2"
     assert signed(0.5, 1) == "+0.5"
     assert verdict({"significant": False, "mk_p_value": 0.07}) == "borderline significant"
+
+
+def test_top_years_ranks_highest_and_lowest_and_shares_ties():
+    from meteo.stats import top_years
+    s = pd.DataFrame({"year": [2000, 2001, 2002, 2003, 2004, 2005],
+                      "x": [10.0, 12.0, 12.0, np.nan, 8.0, 11.0]})
+    high = top_years(s, "x", n=4)
+    assert list(high["year"]) == [2001, 2002, 2005, 2000]      # the missing 2003 is left out
+    assert list(high["rank"]) == [1, 1, 3, 4]                   # a tie shares its rank
+    low = top_years(s, "x", n=2, highest=False)
+    assert list(low["year"]) == [2004, 2000] and list(low["rank"]) == [1, 2]

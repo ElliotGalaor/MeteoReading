@@ -33,7 +33,7 @@ from meteo.climatology import (
     year_curves,
     year_day_grid,
 )
-from meteo.stats import SEASONS, city_stripes, trend, trend_line
+from meteo.stats import SEASONS, city_stripes, top_years, trend, trend_line
 from pivot_page import page_pivot
 from projection_page import page_projection
 from recent_panel import last_measurement, lately_panel
@@ -315,6 +315,22 @@ def _climate_compare(sel: list[str], colors: dict[str, str], ref: tuple[int, int
           summary=t("city.sum_climate_compare", cities=listing(sel), ref=period(ref)))
 
 
+def _top_years_table(df: pd.DataFrame, sel: list[str], col: str, y_unit: str, anomaly: bool) -> None:
+    """The ten years with the highest (or lowest) value of the indicator, one column per city."""
+    st.markdown(f"**{t('city.top_title')}**")
+    order = st.segmented_control(t("city.top_order"), ["highest", "lowest"], required=True, key="city_top",
+                                 format_func=lambda v: t(f"city.top_{v}")) or "highest"
+    digits = 0 if col in COUNT_INDICATORS and not anomaly else 1
+    table_ = pd.DataFrame(index=range(1, 11))
+    for city in sel:
+        top = top_years(df[df["city"] == city], col, highest=order == "highest")
+        cells = [f"{r.rank}. {int(r.year)} · {(signed if anomaly else num)(r.value, digits)} {y_unit}"
+                 for r in top.itertuples()]
+        table_[city] = cells + [None] * (10 - len(cells))
+    st.dataframe(table_.rename_axis(None), width="stretch", placeholder="–")
+    st.caption(t("city.top_note"))
+
+
 def page_city():
     page_header(t("city.title"), t("city.lead"))
     restore("city_sel", "cities", ["Paris", "Marseille"], multi=True,
@@ -414,6 +430,8 @@ def page_city():
                         unsafe_allow_html=True)
         except ValueError:
             c_.metric(t("city.trend_in", city=city), t("city.too_short"), border=True)
+
+    _top_years_table(df, sel, col, y_unit, anomaly)
 
     st.subheader(t("city.cycle"))
     # The monthly variable the indicator is about: rainfall for rain indicators, TX for hot days, TN for nights

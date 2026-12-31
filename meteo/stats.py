@@ -175,3 +175,12 @@ def daily_outliers(daily: pd.DataFrame, ref: tuple[int, int], col: str = "tmean"
     hot = d.nlargest(top, "z")[cols]
     cold = d.nsmallest(top, "z")[cols]
     return hot, cold, d
+
+
+def top_years(series: pd.DataFrame, col: str, n: int = 10, highest: bool = True) -> pd.DataFrame:
+    """The `n` years with the highest (or lowest) value of `col` for one city: columns rank, year, value.
+    Years without a value are left out; years with equal values share a rank (competition ranking: 1, 2, 2, 4)."""
+    d = series[["year", col]].dropna().rename(columns={col: "value"})
+    d = d.sort_values(["value", "year"], ascending=[not highest, True], kind="stable").head(n)
+    d.insert(0, "rank", d["value"].rank(method="min", ascending=not highest).astype(int))
+    return d.reset_index(drop=True)
