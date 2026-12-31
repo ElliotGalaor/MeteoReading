@@ -238,7 +238,7 @@ def page_projection():
     page_header(t("pred.title"), tab=t("app.nav_prediction"), lead=t("pred.lead"))
     st.warning(t("pred.warning"), icon=":material/info:")
     p_ = theme()
-    st.markdown(f"<style>.pj-day {{ font-weight: 700; font-size: 0.95rem; white-space: nowrap; overflow: hidden;"
+    st.markdown(f"<style>.pj-day {{ font-weight: 700; font-size: 0.85rem; white-space: nowrap; overflow: hidden;"
                 f" text-overflow: ellipsis; }} .pj-when {{ color: {p_['ink2']}; white-space: nowrap; overflow: hidden;"
                 f" text-overflow: ellipsis; }}"
                 f".pj-temp {{ font-size: 1.7rem; color: {p_['ink']}; line-height: 1.2; margin-top: 0.2rem; }}"
