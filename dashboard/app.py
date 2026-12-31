@@ -840,9 +840,12 @@ def page_extremes():
                     showlegend=False)
     fig.update_layout(xaxis=dict(side="top", showline=False, type="category", showgrid=False),
                       yaxis=dict(showline=False, type="category", showgrid=False))
+    last_dec = pv.iloc[:, -1]
     chart(fig, 640, ind_label(col), margin=dict(l=120, t=40),
           subtitle=(t("extremes.heat_sub_year") if per_year else t("extremes.heat_sub_spell"))
-          + t("extremes.heat_sub_tail"))
+          + t("extremes.heat_sub_tail"),
+          summary=t("extremes.sum_heat", indicator=ind_label(col), n=len(pv), decade=pv.columns[-1],
+                    city=last_dec.idxmax(), value=num(last_dec.max(), 0), unit=unit_long))
 
     old = y[y["year"].between(*OLD)].groupby("city")[col].mean()
     new = y[y["year"].between(*RECENT)].groupby("city")[col].mean()
@@ -863,7 +866,9 @@ def page_extremes():
     then_csv = pd.DataFrame({t("common.city"): dd.index, f"{period(OLD)} ({unit_long})": dd["old"].round(2).to_numpy(),
                              f"{period(RECENT)} ({unit_long})": dd["new"].round(2).to_numpy()})
     chart(fig, 600, t("extremes.then_title"), t("extremes.then_sub", old=period(OLD), recent=period(RECENT)),
-          data=then_csv)
+          data=then_csv,
+          summary=t("extremes.sum_then", indicator=ind_label(col), old=period(OLD), recent=period(RECENT),
+                    k=int((dd["new"] > dd["old"]).sum()), n=len(dd)))
 
     left, right = st.columns([1, 1], gap="large")
     with left:
@@ -881,7 +886,8 @@ def page_extremes():
                           xaxis=dict(type="category"), showlegend=False)
         rec_csv = pd.DataFrame({t("extremes.csv_decade"): rec["decade"], t("extremes.csv_hot"): rec["hot"],
                                 t("extremes.csv_cold"): rec["cold"], t("extremes.rec_axis"): rec["ratio"].round(3)})
-        chart(fig, 420, t("extremes.rec_title"), t("extremes.rec_sub"), data=rec_csv)
+        chart(fig, 420, t("extremes.rec_title"), t("extremes.rec_sub"), data=rec_csv,
+              summary=t("extremes.sum_records", decade=rec["decade"].iloc[-1], ratio=num(rec["ratio"].iloc[-1], 1)))
     with right:
         st.markdown(t("extremes.episodes_title", days=TH["heatwave_min_days"], hot_day=TH["hot_day"]))
         hw = table("city_heatwaves")

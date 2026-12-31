@@ -48,9 +48,16 @@ def test_the_hidden_text_style_is_defined():
 def test_every_page_summary_exists_in_both_languages():
     keys = {"overview": ["sum_stripes", "sum_city_stripes", "sum_trend", "sum_map"],
             "city": ["sum_main", "sum_cycle", "sum_climate", "sum_climate_compare"],
-            "pred": ["sum_temp", "sum_rain", "sum_skill"]}
+            "pred": ["sum_temp", "sum_rain", "sum_skill"],
+            "extremes": ["sum_heat", "sum_then", "sum_records"]}
     for lang in ("en", "fr"):
         cat = tomllib.loads((ROOT / "meteo" / "locales" / f"{lang}.toml").read_text(encoding="utf-8"))
         for sec, names in keys.items():
             for name in names:
                 assert cat[sec][name].strip(), (lang, sec, name)
+
+
+def test_the_extremes_charts_pass_a_summary():
+    src = (DASHBOARD / "app.py").read_text(encoding="utf-8")
+    for key in ("extremes.sum_heat", "extremes.sum_then", "extremes.sum_records"):
+        assert f't("{key}"' in src
